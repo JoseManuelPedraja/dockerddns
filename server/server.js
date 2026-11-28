@@ -40,8 +40,15 @@ app.use(helmet({
       imgSrc: ["'self'", "data:"],
       connectSrc: ["'self'", "ws:", "wss:"]
     }
-  }
+  },
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'same-site' }
 }));
+
+app.get('/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
+
+app.use(express.static(join(__dirname, '..', 'public'), { maxAge: '1h' }));
+app.use('/locales', express.static(join(__dirname, '..', 'locales'), { maxAge: '1h' }));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
@@ -82,11 +89,6 @@ app.use('/api/', apiLimiter);
 
 app.use('/api/auth', authRoutes);
 app.use('/api', apiRoutes);
-
-app.use(express.static(join(__dirname, '..', 'public'), { maxAge: '1h' }));
-app.use('/locales', express.static(join(__dirname, '..', 'locales'), { maxAge: '1h' }));
-
-app.get('/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
 
 app.get('*', (req, res) => {
   res.sendFile(join(__dirname, '..', 'public', 'index.html'));

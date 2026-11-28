@@ -38,6 +38,7 @@
     "refresh": "Refresh",
     "refreshed": "Status refreshed",
     "no_providers": "No providers configured yet",
+    "unavailable": "Unavailable",
     "domains_label": "domains",
     "interval": "every {n}s"
   },
@@ -71,7 +72,11 @@
     "deleted": "Provider deleted",
     "saved": "Provider saved",
     "created": "Provider created",
-    "updated": "Update triggered"
+    "updated": "Update triggered",
+    "available": "Available Providers",
+    "my_providers": "My Providers",
+    "configure": "Configure",
+    "configured": "Configured"
   },
   "domains": {
     "add": "Add Domain",

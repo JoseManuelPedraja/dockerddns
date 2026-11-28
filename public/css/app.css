@@ -183,7 +183,47 @@ tr:hover td { background: var(--bg-input); }
 .toast-error { background: var(--danger); }
 .toast-info { background: var(--primary); }
 
-/* IP Display */
+/* IP Hero */
+.ip-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.ip-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 20px 24px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+}
+.ip-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.ip-card-v4::before { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+.ip-card-v6::before { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+.ip-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ip-card-badge {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.ip-card-v4 .ip-card-badge { background: #dbeafe; color: #2563eb; }
+.ip-card-v6 .ip-card-badge { background: #ede9fe; color: #7c3aed; }
+[data-theme="dark"] .ip-card-v4 .ip-card-badge { background: #1e3a5f; color: #60a5fa; }
+[data-theme="dark"] .ip-card-v6 .ip-card-badge { background: #2e1065; color: #a78bfa; }
+.ip-card-value {
+  font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: 0.5px;
+  word-break: break-all;
+}
+
+/* Provider Catalog */
+.provider-catalog { margin-bottom: 24px; }
+.provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.provider-type-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px; text-align: center; transition: all var(--transition); cursor: default;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.provider-type-card:hover { box-shadow: var(--shadow-lg); border-color: var(--border-focus); }
+.provider-type-card.configured { border-color: var(--success); background: var(--success-light); }
+.provider-type-icon { font-size: 28px; }
+.provider-type-name { font-size: 14px; font-weight: 600; }
+.provider-type-desc { font-size: 11px; color: var(--text-muted); line-height: 1.3; min-height: 28px; }
+.provider-type-card .btn { margin-top: 4px; width: 100%; justify-content: center; }
+
+/* IP Display (legacy) */
 .ip-display {
   font-family: var(--mono); font-size: 20px; font-weight: 700;
   padding: 8px 16px; background: var(--bg-input); border-radius: var(--radius);
@@ -266,8 +306,10 @@ tr:hover td { background: var(--bg-input); }
   .sidebar.open { transform: translateX(0); }
   .main { margin-left: 0; }
   .content { padding: 16px; }
+  .ip-hero { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .form-row { grid-template-columns: 1fr; }
+  .provider-grid { grid-template-columns: 1fr 1fr; }
   .modal { max-width: 100%; margin: 10px; }
 }
 

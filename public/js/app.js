@@ -325,11 +325,18 @@ function renderPage() {
 function renderDashboard(el) {
   const s = state.status || {};
   el.innerHTML = `
-    <div class="stats-grid">
-      <div class="stat-card"><div class="stat-icon">🌍</div>
-        <div class="stat-value ip-display">${s.current_ipv4 || '...'}</div>
-        <div class="stat-label">${t('dashboard.current_ip')}</div>
+    <div class="ip-hero">
+      <div class="ip-card ip-card-v4">
+        <div class="ip-card-header"><span class="ip-card-badge">IPv4</span></div>
+        <div class="ip-card-value">${s.current_ipv4 || t('dashboard.unavailable')}</div>
       </div>
+      <div class="ip-card ip-card-v6">
+        <div class="ip-card-header"><span class="ip-card-badge">IPv6</span></div>
+        <div class="ip-card-value">${s.current_ipv6 || t('dashboard.unavailable')}</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
       <div class="stat-card"><div class="stat-icon">🔌</div>
         <div class="stat-value">${s.providers?.length || 0}</div>
         <div class="stat-label">${t('dashboard.providers')}</div>
@@ -409,12 +416,30 @@ async function loadRecentLogs() {
 
 // === Providers ===
 function renderProviders(el) {
+  const configuredTypes = new Set(state.providers.map(p => p.type));
   el.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <div></div>
-      <button class="btn btn-primary" id="add-provider">+ ${t('providers.add')}</button>
+    <div class="provider-catalog">
+      <h3 style="margin-bottom:12px">${t('providers.available')}</h3>
+      <div class="provider-grid">
+        ${state.providerTypes.map(pt => {
+          const configured = configuredTypes.has(pt.type);
+          return `<div class="provider-type-card ${configured ? 'configured' : ''}" data-type="${pt.type}">
+            <div class="provider-type-icon" style="color:${pt.color || '#6b7280'}">${pt.icon || '🔌'}</div>
+            <div class="provider-type-name">${pt.label}</div>
+            <div class="provider-type-desc">${pt.desc || ''}</div>
+            <button class="btn btn-sm ${configured ? '' : 'btn-primary'} provider-quick-add" data-type="${pt.type}">
+              ${configured ? '✓ ' + t('providers.configured') : '+ ' + t('providers.configure')}
+            </button>
+          </div>`;
+        }).join('')}
+      </div>
     </div>
-    <div class="card"><div class="table-wrap"><table>
+
+    ${state.providers.length ? `<div style="display:flex;justify-content:space-between;align-items:center;margin:24px 0 16px">
+      <h3>${t('providers.my_providers')}</h3>
+      <button class="btn btn-primary" id="add-provider">+ ${t('providers.add')}</button>
+    </div>` : ''}
+    ${state.providers.length ? `<div class="card"><div class="table-wrap"><table>` : ''}
       <thead><tr>
         <th>${t('providers.name')}</th><th>${t('providers.type')}</th>
         <th>${t('providers.interval')}</th><th>${t('providers.domains')}</th>
@@ -439,9 +464,12 @@ function renderProviders(el) {
             </tr>`;
           }).join('')}
       </tbody>
-    </table></div></div>`;
+    </table></div></div>` : ''}`;
 
-  $('#add-provider').onclick = () => showProviderModal();
+  el.querySelectorAll('.provider-quick-add').forEach(btn => {
+    btn.onclick = () => showProviderModal(null, btn.dataset.type);
+  });
+  if ($('#add-provider')) $('#add-provider').onclick = () => showProviderModal();
   el.querySelectorAll('.provider-update').forEach(btn => {
     btn.onclick = async () => {
       btn.disabled = true; btn.innerHTML = '<span class="spin">↻</span>';
@@ -471,9 +499,9 @@ function renderProviders(el) {
   });
 }
 
-function showProviderModal(editing = null) {
+function showProviderModal(editing = null, preselectedType = null) {
   const types = state.providerTypes;
-  const selectedType = editing ? types.find(t => t.type === editing.type) : types[0];
+  const selectedType = editing ? types.find(t => t.type === editing.type) : (preselectedType ? types.find(t => t.type === preselectedType) : types[0]);
 
   let html = `<div class="form-group"><label class="form-label">${t('providers.name')}</label>
     <input class="form-input" id="prov-name" value="${editing?.name || ''}"></div>`;
@@ -481,7 +509,7 @@ function showProviderModal(editing = null) {
   if (!editing) {
     html += `<div class="form-group"><label class="form-label">${t('providers.type')}</label>
       <select class="form-select" id="prov-type">
-        ${types.map(t => `<option value="${t.type}">${t.label}</option>`).join('')}
+        ${types.map(tp => `<option value="${tp.type}" ${tp.type === selectedType?.type ? 'selected' : ''}>${tp.label}</option>`).join('')}
       </select></div>`;
   } else {
     html += `<div class="form-group"><label class="form-label">${t('providers.type')}</label>

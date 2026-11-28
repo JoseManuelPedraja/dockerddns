@@ -127,14 +127,15 @@ export async function getStatus() {
   const providers = await db('providers').select('id', 'name', 'type', 'enabled', 'update_interval');
   const domains = await db('domains');
   const ipProviders = ['cloudflare', 'ipify', 'icanhazip', 'ifconfig', 'seeip'];
-  let currentIPv4 = null;
-  try {
-    const r = await detectIPWithFallback('cloudflare', 'v4');
-    currentIPv4 = r.ip;
-  } catch { /* ignore */ }
+
+  const [v4Result, v6Result] = await Promise.allSettled([
+    detectIPWithFallback('cloudflare', 'v4'),
+    detectIPWithFallback('cloudflare', 'v6')
+  ]);
 
   return {
-    current_ipv4: currentIPv4,
+    current_ipv4: v4Result.status === 'fulfilled' ? v4Result.value.ip : null,
+    current_ipv6: v6Result.status === 'fulfilled' ? v6Result.value.ip : null,
     providers: providers.map(p => ({
       ...p,
       domains: domains.filter(d => d.provider_id === p.id),

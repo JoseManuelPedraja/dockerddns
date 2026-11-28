@@ -38,6 +38,7 @@
     "refresh": "Actualizar",
     "refreshed": "Estado actualizado",
     "no_providers": "No hay proveedores configurados",
+    "unavailable": "No disponible",
     "domains_label": "dominios",
     "interval": "cada {n}s"
   },
@@ -71,7 +72,11 @@
     "deleted": "Proveedor eliminado",
     "saved": "Proveedor guardado",
     "created": "Proveedor creado",
-    "updated": "Actualización lanzada"
+    "updated": "Actualización lanzada",
+    "available": "Proveedores Disponibles",
+    "my_providers": "Mis Proveedores",
+    "configure": "Configurar",
+    "configured": "Configurado"
   },
   "domains": {
     "add": "Añadir Dominio",

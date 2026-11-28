@@ -1,0 +1,35 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+FROM node:20-alpine
+RUN apk add --no-cache tini && \
+    addgroup -g 1001 -S ddns && \
+    adduser -u 1001 -S ddns -G ddns
+
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY package.json ./
+COPY server/ ./server/
+COPY public/ ./public/
+COPY locales/ ./locales/
+
+RUN mkdir -p /app/data && chown -R ddns:ddns /app
+
+USER ddns
+
+ENV NODE_ENV=production
+ENV DDNS_PORT=3000
+ENV DDNS_DATA_DIR=/app/data
+
+EXPOSE 3000
+
+VOLUME ["/app/data"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://localhost:3000/health || exit 1
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "server/server.js"]

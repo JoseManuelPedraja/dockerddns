@@ -1,0 +1,208 @@
+import knex from 'knex';
+import { resolve } from 'path';
+import crypto from 'crypto';
+
+const DATA_DIR = process.env.DDNS_DATA_DIR || '/app/data';
+const DB_TYPE = (process.env.DDNS_DB_TYPE || 'sqlite').toLowerCase();
+
+function getConnection() {
+  if (DB_TYPE === 'mysql' || DB_TYPE === 'mariadb') {
+    return {
+      host: process.env.DDNS_DB_HOST || 'localhost',
+      port: parseInt(process.env.DDNS_DB_PORT || '3306'),
+      user: process.env.DDNS_DB_USER || 'ddns',
+      password: process.env.DDNS_DB_PASS || '',
+      database: process.env.DDNS_DB_NAME || 'ddns_panel',
+      charset: 'utf8mb4'
+    };
+  }
+  if (DB_TYPE === 'postgres') {
+    return process.env.DDNS_DB_URL || {
+      host: process.env.DDNS_DB_HOST || 'localhost',
+      port: parseInt(process.env.DDNS_DB_PORT || '5432'),
+      user: process.env.DDNS_DB_USER || 'ddns',
+      password: process.env.DDNS_DB_PASS || '',
+      database: process.env.DDNS_DB_NAME || 'ddns_panel'
+    };
+  }
+  return { filename: resolve(DATA_DIR, 'ddns.db') };
+}
+
+const db = knex({
+  client: DB_TYPE === 'postgres' ? 'pg' : DB_TYPE === 'mysql' || DB_TYPE === 'mariadb' ? 'mysql2' : 'better-sqlite3',
+  connection: getConnection(),
+  useNullAsDefault: true,
+  pool: DB_TYPE === 'sqlite' ? { min: 1, max: 1, afterCreate(conn, cb) { conn.pragma('journal_mode = WAL'); cb(null, conn); } } : { min: 0, max: 5 }
+});
+
+const ENC_KEY_HEX = process.env.DDNS_ENCRYPTION_KEY || '';
+
+function getEncKey() {
+  if (ENC_KEY_HEX && ENC_KEY_HEX.length === 64) return Buffer.from(ENC_KEY_HEX, 'hex');
+  const keyPath = resolve(DATA_DIR, '.enc_key');
+  try {
+    const fs = await import('fs');
+    return fs.readFileSync(keyPath);
+  } catch {
+    const key = crypto.randomBytes(32);
+    const fs = await import('fs');
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(keyPath, key, { mode: 0o600 });
+    return key;
+  }
+}
+
+let _encKey = null;
+async function encKey() {
+  if (_encKey) return _encKey;
+  if (ENC_KEY_HEX && ENC_KEY_HEX.length === 64) {
+    _encKey = Buffer.from(ENC_KEY_HEX, 'hex');
+  } else {
+    const fs = await import('fs');
+    const keyPath = resolve(DATA_DIR, '.enc_key');
+    try {
+      _encKey = fs.readFileSync(keyPath);
+    } catch {
+      _encKey = crypto.randomBytes(32);
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(keyPath, _encKey, { mode: 0o600 });
+    }
+  }
+  return _encKey;
+}
+
+export function encrypt(text) {
+  if (!_encKey) throw new Error('Encryption key not loaded');
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', _encKey, iv);
+  const enc = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return iv.toString('hex') + ':' + tag.toString('hex') + ':' + enc.toString('hex');
+}
+
+export function decrypt(data) {
+  if (!_encKey) throw new Error('Encryption key not loaded');
+  const [ivHex, tagHex, encHex] = data.split(':');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', _encKey, Buffer.from(ivHex, 'hex'));
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  return decipher.update(Buffer.from(encHex, 'hex'), null, 'utf8') + decipher.final('utf8');
+}
+
+export async function initDatabase() {
+  await encKey();
+
+  if (!await db.schema.hasTable('users')) {
+    await db.schema.createTable('users', t => {
+      t.increments('id').primary();
+      t.string('username', 64).notNullable().unique();
+      t.string('password_hash', 255).notNullable();
+      t.string('totp_secret', 255).nullable();
+      t.boolean('totp_enabled').defaultTo(false);
+      t.string('role', 16).defaultTo('admin');
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  }
+
+  if (!await db.schema.hasTable('providers')) {
+    await db.schema.createTable('providers', t => {
+      t.increments('id').primary();
+      t.integer('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
+      t.string('type', 32).notNullable();
+      t.string('name', 128).notNullable();
+      t.text('credentials_enc').notNullable();
+      t.boolean('enabled').defaultTo(true);
+      t.integer('update_interval').defaultTo(300);
+      t.boolean('ipv4_enabled').defaultTo(true);
+      t.boolean('ipv6_enabled').defaultTo(false);
+      t.string('ip4_provider', 64).defaultTo('cloudflare');
+      t.string('ip6_provider', 64).defaultTo('cloudflare');
+      t.timestamp('created_at').defaultTo(db.fn.now());
+      t.timestamp('updated_at').defaultTo(db.fn.now());
+    });
+  }
+
+  if (!await db.schema.hasTable('domains')) {
+    await db.schema.createTable('domains', t => {
+      t.increments('id').primary();
+      t.integer('provider_id').notNullable().references('id').inTable('providers').onDelete('CASCADE');
+      t.string('domain', 255).notNullable();
+      t.string('record_type', 8).defaultTo('A');
+      t.boolean('proxied').defaultTo(false);
+      t.integer('ttl').defaultTo(1);
+      t.boolean('enabled').defaultTo(true);
+      t.string('current_ip', 64).nullable();
+      t.string('status', 16).defaultTo('pending');
+      t.string('last_error', 512).nullable();
+      t.timestamp('last_updated').nullable();
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  }
+
+  if (!await db.schema.hasTable('update_logs')) {
+    await db.schema.createTable('update_logs', t => {
+      t.increments('id').primary();
+      t.integer('domain_id').nullable().references('id').inTable('domains').onDelete('SET NULL');
+      t.integer('provider_id').nullable().references('id').inTable('providers').onDelete('SET NULL');
+      t.string('domain', 255).nullable();
+      t.string('provider_name', 128).nullable();
+      t.string('action', 32).notNullable();
+      t.string('old_ip', 64).nullable();
+      t.string('new_ip', 64).nullable();
+      t.string('status', 16).notNullable();
+      t.text('message').nullable();
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  }
+
+  if (!await db.schema.hasTable('settings')) {
+    await db.schema.createTable('settings', t => {
+      t.string('key', 128).primary();
+      t.text('value').nullable();
+    });
+  }
+
+  if (!await db.schema.hasTable('notifications')) {
+    await db.schema.createTable('notifications', t => {
+      t.increments('id').primary();
+      t.string('type', 32).notNullable();
+      t.string('name', 128).notNullable();
+      t.text('config_enc').notNullable();
+      t.boolean('enabled').defaultTo(true);
+      t.boolean('on_ip_change').defaultTo(true);
+      t.boolean('on_error').defaultTo(true);
+      t.boolean('on_restore').defaultTo(true);
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  }
+
+  if (!await db.schema.hasTable('audit_log')) {
+    await db.schema.createTable('audit_log', t => {
+      t.increments('id').primary();
+      t.integer('user_id').nullable();
+      t.string('action', 64).notNullable();
+      t.string('detail', 512).nullable();
+      t.string('ip', 64).nullable();
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  }
+}
+
+export async function getSetting(key, defaultVal = null) {
+  const row = await db('settings').where({ key }).first();
+  return row ? row.value : defaultVal;
+}
+
+export async function setSetting(key, value) {
+  const exists = await db('settings').where({ key }).first();
+  if (exists) await db('settings').where({ key }).update({ value });
+  else await db('settings').insert({ key, value });
+}
+
+export async function addAuditLog(userId, action, detail, ip) {
+  await db('audit_log').insert({ user_id: userId, action, detail, ip });
+  const cutoff = new Date(Date.now() - 90 * 86400000).toISOString();
+  await db('audit_log').where('created_at', '<', cutoff).del();
+}
+
+export { db };
+export default db;

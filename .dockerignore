@@ -1,0 +1,10 @@
+node_modules
+.git
+.github
+.gitignore
+*.md
+docker-compose*.yml
+.env*
+data/
+.vscode
+.idea

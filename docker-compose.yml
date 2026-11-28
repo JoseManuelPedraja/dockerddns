@@ -1,0 +1,72 @@
+services:
+  ddns-panel:
+    image: ghcr.io/josemanuelpedraja/dockerddns:latest
+    container_name: ddns-panel
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ddns-data:/app/data
+    environment:
+      - DDNS_PORT=3000
+      - DDNS_SESSION_SECRET=change-me-to-a-random-string
+      # - DDNS_TRUST_PROXY=true
+      # - DDNS_DB_TYPE=sqlite
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+
+volumes:
+  ddns-data:
+
+# --- MariaDB example (uncomment to use) ---
+# services:
+#   ddns-panel:
+#     image: ghcr.io/josemanuelpedraja/dockerddns:latest
+#     container_name: ddns-panel
+#     restart: unless-stopped
+#     ports:
+#       - "3000:3000"
+#     volumes:
+#       - ddns-data:/app/data
+#     environment:
+#       - DDNS_PORT=3000
+#       - DDNS_SESSION_SECRET=change-me-to-a-random-string
+#       - DDNS_DB_TYPE=mariadb
+#       - DDNS_DB_HOST=ddns-db
+#       - DDNS_DB_PORT=3306
+#       - DDNS_DB_USER=ddns
+#       - DDNS_DB_PASS=ddns_password
+#       - DDNS_DB_NAME=ddns_panel
+#     depends_on:
+#       ddns-db:
+#         condition: service_healthy
+#     security_opt:
+#       - no-new-privileges:true
+#     cap_drop:
+#       - ALL
+#
+#   ddns-db:
+#     image: mariadb:11
+#     container_name: ddns-db
+#     restart: unless-stopped
+#     volumes:
+#       - ddns-db-data:/var/lib/mysql
+#     environment:
+#       - MYSQL_ROOT_PASSWORD=root_password
+#       - MYSQL_DATABASE=ddns_panel
+#       - MYSQL_USER=ddns
+#       - MYSQL_PASSWORD=ddns_password
+#     healthcheck:
+#       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+#
+# volumes:
+#   ddns-data:
+#   ddns-db-data:

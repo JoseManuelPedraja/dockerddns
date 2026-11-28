@@ -1,0 +1,149 @@
+import { db, decrypt, encrypt } from './database.js';
+import { detectIPWithFallback } from './ipdetect.js';
+import { createProvider } from './providers/index.js';
+import { sendNotifications } from './notification/index.js';
+
+const timers = new Map();
+let io = null;
+
+export function setSocketIO(socketIO) { io = socketIO; }
+
+function emit(event, data) {
+  if (io) io.emit(event, data);
+}
+
+async function addLog(domainId, providerId, domain, providerName, action, oldIp, newIp, status, message) {
+  await db('update_logs').insert({
+    domain_id: domainId, provider_id: providerId,
+    domain, provider_name: providerName,
+    action, old_ip: oldIp, new_ip: newIp, status, message
+  });
+  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
+  await db('update_logs').where('created_at', '<', cutoff).del();
+}
+
+async function updateDomain(providerRow, domainRow) {
+  const creds = JSON.parse(decrypt(providerRow.credentials_enc));
+  const provider = createProvider(providerRow.type, creds);
+  const family = domainRow.record_type === 'AAAA' ? 'v6' : 'v4';
+  const ipProvider = family === 'v6' ? providerRow.ip6_provider : providerRow.ip4_provider;
+
+  try {
+    const { ip } = await detectIPWithFallback(ipProvider || 'cloudflare', family);
+    const result = await provider.update(domainRow.domain, ip, domainRow.record_type);
+
+    await db('domains').where({ id: domainRow.id }).update({
+      current_ip: ip, status: 'ok', last_error: null, last_updated: new Date().toISOString()
+    });
+
+    if (result.changed) {
+      await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
+        'update', result.old_ip || domainRow.current_ip, ip, 'success', 'IP updated');
+      emit('domain:updated', { id: domainRow.id, domain: domainRow.domain, ip, old_ip: result.old_ip });
+      await sendNotifications('ip_change', {
+        domain: domainRow.domain, provider: providerRow.name,
+        old_ip: result.old_ip || domainRow.current_ip, new_ip: ip
+      });
+    } else {
+      emit('domain:checked', { id: domainRow.id, domain: domainRow.domain, ip });
+    }
+
+    return { success: true, changed: result.changed, ip };
+  } catch (err) {
+    const msg = err.message || 'Unknown error';
+    await db('domains').where({ id: domainRow.id }).update({
+      status: 'error', last_error: msg.slice(0, 500), last_updated: new Date().toISOString()
+    });
+    await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
+      'update', null, null, 'error', msg);
+    emit('domain:error', { id: domainRow.id, domain: domainRow.domain, error: msg });
+    await sendNotifications('error', {
+      domain: domainRow.domain, provider: providerRow.name, error: msg
+    });
+    return { success: false, error: msg };
+  }
+}
+
+async function runProviderUpdate(providerId) {
+  const provider = await db('providers').where({ id: providerId, enabled: true }).first();
+  if (!provider) return;
+  const domains = await db('domains').where({ provider_id: providerId, enabled: true });
+  const results = [];
+  for (const domain of domains) {
+    results.push(await updateDomain(provider, domain));
+  }
+  emit('provider:updated', { id: providerId, name: provider.name, results });
+  return results;
+}
+
+function scheduleProvider(providerId, intervalSec) {
+  stopProvider(providerId);
+  const run = () => runProviderUpdate(providerId).catch(() => {});
+  run();
+  const timer = setInterval(run, intervalSec * 1000);
+  timers.set(providerId, timer);
+}
+
+function stopProvider(providerId) {
+  const timer = timers.get(providerId);
+  if (timer) {
+    clearInterval(timer);
+    timers.delete(providerId);
+  }
+}
+
+export async function startAllProviders() {
+  const providers = await db('providers').where({ enabled: true });
+  for (const p of providers) {
+    scheduleProvider(p.id, p.update_interval || 300);
+  }
+  console.log(`[DDNS] Started ${providers.length} provider(s)`);
+}
+
+export async function restartProvider(providerId) {
+  const p = await db('providers').where({ id: providerId }).first();
+  if (!p) return;
+  if (p.enabled) scheduleProvider(p.id, p.update_interval || 300);
+  else stopProvider(p.id);
+}
+
+export async function stopAllProviders() {
+  for (const [id] of timers) stopProvider(id);
+}
+
+export async function forceUpdateProvider(providerId) {
+  return runProviderUpdate(providerId);
+}
+
+export async function forceUpdateDomain(domainId) {
+  const domain = await db('domains').where({ id: domainId }).first();
+  if (!domain) throw new Error('Domain not found');
+  const provider = await db('providers').where({ id: domain.provider_id }).first();
+  if (!provider) throw new Error('Provider not found');
+  return updateDomain(provider, domain);
+}
+
+export async function getStatus() {
+  const providers = await db('providers').select('id', 'name', 'type', 'enabled', 'update_interval');
+  const domains = await db('domains');
+  const ipProviders = ['cloudflare', 'ipify', 'icanhazip', 'ifconfig', 'seeip'];
+  let currentIPv4 = null;
+  try {
+    const r = await detectIPWithFallback('cloudflare', 'v4');
+    currentIPv4 = r.ip;
+  } catch { /* ignore */ }
+
+  return {
+    current_ipv4: currentIPv4,
+    providers: providers.map(p => ({
+      ...p,
+      domains: domains.filter(d => d.provider_id === p.id),
+      running: timers.has(p.id)
+    })),
+    total_domains: domains.length,
+    active_domains: domains.filter(d => d.enabled).length,
+    ok_domains: domains.filter(d => d.status === 'ok').length,
+    error_domains: domains.filter(d => d.status === 'error').length,
+    ip_providers: ipProviders
+  };
+}

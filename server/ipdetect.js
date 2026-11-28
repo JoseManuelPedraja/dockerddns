@@ -1,0 +1,68 @@
+import fetch from 'node-fetch';
+
+const TIMEOUT = parseInt(process.env.DDNS_DETECTION_TIMEOUT || '8000');
+
+const PROVIDERS = {
+  cloudflare: {
+    v4: 'https://1.1.1.1/cdn-cgi/trace',
+    v6: 'https://[2606:4700:4700::1111]/cdn-cgi/trace',
+    parse: body => body.match(/ip=(.+)/)?.[1]?.trim()
+  },
+  ipify: {
+    v4: 'https://api4.ipify.org?format=json',
+    v6: 'https://api6.ipify.org?format=json',
+    parse: body => JSON.parse(body).ip
+  },
+  icanhazip: {
+    v4: 'https://ipv4.icanhazip.com',
+    v6: 'https://ipv6.icanhazip.com',
+    parse: body => body.trim()
+  },
+  ifconfig: {
+    v4: 'https://ifconfig.me/ip',
+    v6: 'https://ifconfig.me/ip',
+    parse: body => body.trim()
+  },
+  seeip: {
+    v4: 'https://ip4.seeip.org',
+    v6: 'https://ip6.seeip.org',
+    parse: body => body.trim()
+  }
+};
+
+async function fetchWithTimeout(url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'DDNS-Panel/1.0' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function detectIP(providerName = 'cloudflare', family = 'v4') {
+  const provider = PROVIDERS[providerName];
+  if (!provider) throw new Error(`Unknown IP provider: ${providerName}`);
+  const url = provider[family];
+  if (!url) throw new Error(`Provider ${providerName} does not support ${family}`);
+  const body = await fetchWithTimeout(url, TIMEOUT);
+  const ip = provider.parse(body);
+  if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
+  return ip;
+}
+
+export async function detectIPWithFallback(providerName = 'cloudflare', family = 'v4') {
+  const order = [providerName, ...Object.keys(PROVIDERS).filter(p => p !== providerName)];
+  for (const name of order) {
+    try {
+      return { ip: await detectIP(name, family), provider: name };
+    } catch { /* try next */ }
+  }
+  throw new Error('All IP detection providers failed');
+}
+
+export function listIPProviders() {
+  return Object.keys(PROVIDERS);
+}

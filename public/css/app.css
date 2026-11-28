@@ -154,6 +154,7 @@ tr:hover td { background: var(--bg-input); }
   padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.5px;
 }
+.badge-provider img { background: #fff; border-radius: 3px; padding: 1px; }
 
 /* Modal */
 .modal-overlay {
@@ -218,6 +219,7 @@ tr:hover td { background: var(--bg-input); }
 .provider-type-card:hover { box-shadow: var(--shadow-lg); border-color: var(--border-focus); }
 .provider-type-card.configured { border-color: var(--success); background: var(--success-light); }
 .provider-type-icon { font-size: 28px; }
+.provider-type-icon img { background: #fff; border-radius: 10px; padding: 4px; object-fit: contain; }
 .provider-type-name { font-size: 14px; font-weight: 600; }
 .provider-type-desc { font-size: 11px; color: var(--text-muted); line-height: 1.3; min-height: 28px; }
 .provider-type-card .btn { margin-top: 4px; width: 100%; justify-content: center; }

@@ -20,7 +20,7 @@
 
 ## Features
 
-- **19 DDNS providers** built-in:
+- **30 DDNS providers** built-in:
   - ☁️ **Cloudflare** — Full API with zone/record import
   - 🦆 **DuckDNS** — Free DDNS
   - 🚫 **No-IP** — DDNS with username/password
@@ -35,10 +35,21 @@
   - 🇩🇪 **INWX** — German DynDNS
   - 🇨🇭 **Infomaniak** — Swiss DynDNS
   - 🐷 **Porkbun** — DNS API
-  - 🔀 **DNS-O-Matic** — OpenDNS multi-updater
   - 🇩🇪 **Selfhost.de** — German DynDNS
   - 🔄 **ChangeIP** — Dynamic DNS
   - 🌐 **Hurricane Electric** — he.net DNS
+  - 🇫🇷 **Gandi** — LiveDNS API
+  - 🟠 **AWS Route 53** — Amazon DNS
+  - 🌊 **DigitalOcean** — DNS API
+  - 🇩🇪 **Hetzner** — Cloud DNS API
+  - 🇩🇪 **Netcup** — DNS API
+  - 🇳🇱 **TransIP** — DNS API (Netherlands)
+  - 📡 **nsupdate** — RFC 2136 / TSIG
+  - ⚡ **PowerDNS** — REST API
+  - 🇫🇷 **Scaleway** — DNS API (France)
+  - ☁️ **Google Cloud DNS** — GCP DNS
+  - 🔷 **NS1** — Managed DNS
+  - 🌙 **LuaDNS** — DNS API
   - 🔧 **Custom URL** — Any provider compatible with an update URL
 
 - **Dual-stack IP detection (A+AAAA)**:

@@ -170,11 +170,16 @@ function providerBadge(type) {
     cloudflare: '#f38020', duckdns: '#4ca84c', noip: '#2e7bcf', dynu: '#0066cc',
     freedns: '#cc6600', desec: '#1a73e8', godaddy: '#1bdbdb', namecheap: '#de5833',
     ovh: '#000e9c', dondns: '#1e3a5f', strato: '#003d8f', inwx: '#00aeef',
-    infomaniak: '#0098db', porkbun: '#ef6e8a', dnsomatic: '#ff6600', selfhost: '#339933',
-    changeip: '#4169e1', he: '#cc0000', custom: '#6b7280'
+    infomaniak: '#0098db', porkbun: '#ef6e8a', selfhost: '#339933',
+    changeip: '#4169e1', he: '#cc0000', gandi: '#5b2d8e', route53: '#ff9900',
+    digitalocean: '#0080ff', hetzner: '#d50c2d', netcup: '#1d2d50', transip: '#57b847',
+    nsupdate: '#555555', powerdns: '#1e4f8c', scaleway: '#4f0599', gcloud: '#4285f4',
+    ns1: '#7b2d8e', luadns: '#1a1a2e', custom: '#6b7280'
   };
+  const ext = { route53: 'webp', transip: 'webp', custom: 'svg' };
   const color = colors[type] || '#6b7280';
-  return `<span class="badge badge-provider" style="background:${color}20;color:${color}"><img src="/img/providers/${type}.svg" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">${type}</span>`;
+  const logoExt = ext[type] || 'png';
+  return `<span class="badge badge-provider" style="background:${color}20;color:${color}"><img src="/img/providers/${type}.${logoExt}" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">${type}</span>`;
 }
 
 // === Pages ===

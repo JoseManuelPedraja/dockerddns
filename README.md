@@ -1,5 +1,5 @@
 # Docker DDNS
-<img width="1254" height="1254" alt="Logo tecnológico dockerddns con nube y contenedores" src="https://github.com/user-attachments/assets/948c4690-5bd8-46ef-84cc-967ffe9b7c50" />
+<img width="300" height="200" alt="Logo tecnológico dockerddns con nube y contenedores" src="https://github.com/user-attachments/assets/948c4690-5bd8-46ef-84cc-967ffe9b7c50" />
 
 
 Full-featured web panel for managing Dynamic DNS with multiple providers. Designed to run in Docker on low-power devices such as OpenWRT, Raspberry Pi, routers, and servers.

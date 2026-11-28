@@ -1,6 +1,6 @@
 {
   "name": "dockerddns-panel",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Multi-provider Dynamic DNS management panel with web GUI",
   "type": "module",
   "main": "server/server.js",

@@ -15,7 +15,7 @@ let state = {
   providerTypes: [],
   notificationTypes: [],
   ipProviders: [],
-  lang: localStorage.getItem('ddns_lang') || navigator.language.startsWith('es') ? 'es' : 'en',
+  lang: localStorage.getItem('ddns_lang') || (navigator.language.startsWith('es') ? 'es' : 'en'),
   theme: localStorage.getItem('ddns_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   setupComplete: null,
   sidebarOpen: false

@@ -100,7 +100,8 @@
     "enable": "Enable",
     "disable": "Disable",
     "proxied": "Proxied (Cloudflare)",
-    "proxied_help": "Only for Cloudflare: route traffic through Cloudflare CDN"
+    "proxied_help": "Only for Cloudflare: route traffic through Cloudflare CDN",
+    "dual_record": "Updates both A (IPv4) and AAAA (IPv6) records"
   },
   "notifications": {
     "add": "Add Channel",

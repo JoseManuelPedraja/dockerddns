@@ -22,13 +22,72 @@ async function addLog(domainId, providerId, domain, providerName, action, oldIp,
   await db('update_logs').where('created_at', '<', cutoff).del();
 }
 
+async function updateSingleRecord(provider, providerRow, domainRow, recordType, family) {
+  const ipProvider = family === 'v6' ? providerRow.ip6_provider : providerRow.ip4_provider;
+  const { ip } = await detectIPWithFallback(ipProvider || 'cloudflare', family);
+  const result = await provider.update(domainRow.domain, ip, recordType);
+  return { ...result, ip, recordType, family };
+}
+
 async function updateDomain(providerRow, domainRow) {
   const creds = JSON.parse(decrypt(providerRow.credentials_enc));
   const provider = createProvider(providerRow.type, creds);
-  const family = domainRow.record_type === 'AAAA' ? 'v6' : 'v4';
-  const ipProvider = family === 'v6' ? providerRow.ip6_provider : providerRow.ip4_provider;
+  const isDual = domainRow.record_type === 'A+AAAA';
 
   try {
+    if (isDual) {
+      const results = await Promise.allSettled([
+        updateSingleRecord(provider, providerRow, domainRow, 'A', 'v4'),
+        updateSingleRecord(provider, providerRow, domainRow, 'AAAA', 'v6')
+      ]);
+
+      const v4 = results[0].status === 'fulfilled' ? results[0].value : null;
+      const v6 = results[1].status === 'fulfilled' ? results[1].value : null;
+      const errors = [];
+      if (results[0].status === 'rejected') errors.push(`A: ${results[0].reason.message}`);
+      if (results[1].status === 'rejected') errors.push(`AAAA: ${results[1].reason.message}`);
+
+      const dbUpdate = { status: errors.length ? 'error' : 'ok', last_updated: new Date().toISOString() };
+      if (v4) dbUpdate.current_ip = v4.ip;
+      if (v6) dbUpdate.current_ipv6 = v6.ip;
+      if (errors.length) dbUpdate.last_error = errors.join('; ').slice(0, 500);
+      else dbUpdate.last_error = null;
+      await db('domains').where({ id: domainRow.id }).update(dbUpdate);
+
+      let anyChanged = false;
+      if (v4?.changed) {
+        anyChanged = true;
+        await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
+          'update-A', v4.old_ip || domainRow.current_ip, v4.ip, 'success', 'IPv4 updated');
+      }
+      if (v6?.changed) {
+        anyChanged = true;
+        await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
+          'update-AAAA', v6.old_ip || domainRow.current_ipv6, v6.ip, 'success', 'IPv6 updated');
+      }
+      if (anyChanged) {
+        emit('domain:updated', { id: domainRow.id, domain: domainRow.domain, ip: v4?.ip, ipv6: v6?.ip });
+        await sendNotifications('ip_change', {
+          domain: domainRow.domain, provider: providerRow.name,
+          old_ip: v4?.old_ip || domainRow.current_ip, new_ip: v4?.ip || v6?.ip
+        });
+      } else {
+        emit('domain:checked', { id: domainRow.id, domain: domainRow.domain, ip: v4?.ip, ipv6: v6?.ip });
+      }
+
+      if (errors.length) {
+        for (const e of errors) {
+          await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name, 'update', null, null, 'error', e);
+        }
+        emit('domain:error', { id: domainRow.id, domain: domainRow.domain, error: errors.join('; ') });
+        await sendNotifications('error', { domain: domainRow.domain, provider: providerRow.name, error: errors.join('; ') });
+      }
+
+      return { success: !errors.length, changed: anyChanged, ip: v4?.ip, ipv6: v6?.ip };
+    }
+
+    const family = domainRow.record_type === 'AAAA' ? 'v6' : 'v4';
+    const ipProvider = family === 'v6' ? providerRow.ip6_provider : providerRow.ip4_provider;
     const { ip } = await detectIPWithFallback(ipProvider || 'cloudflare', family);
     const result = await provider.update(domainRow.domain, ip, domainRow.record_type);
 

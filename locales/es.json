@@ -100,7 +100,8 @@
     "enable": "Habilitar",
     "disable": "Deshabilitar",
     "proxied": "Proxy (Cloudflare)",
-    "proxied_help": "Solo para Cloudflare: enruta el tráfico a través de Cloudflare CDN"
+    "proxied_help": "Solo para Cloudflare: enruta el tráfico a través de Cloudflare CDN",
+    "dual_record": "Actualiza registros A (IPv4) y AAAA (IPv6) a la vez"
   },
   "notifications": {
     "add": "Añadir Canal",

@@ -15,7 +15,7 @@ export class CloudflareProvider extends DDNSProvider {
 
   get headers() {
     return {
-      'Authorization': `Bearer ${this.config.api_token}`,
+      'Authorization': `Bearer ${(this.config.api_token || '').trim()}`,
       'Content-Type': 'application/json'
     };
   }

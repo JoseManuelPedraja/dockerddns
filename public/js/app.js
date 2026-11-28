@@ -605,8 +605,24 @@ function showProviderModal(editing = null, preselectedType = null) {
 async function importDomains(providerId, type) {
   toast(t('providers.importing'), 'info');
   try {
-    const domains = await api(`/providers/${providerId}/import-domains`);
-    if (!domains.length) return toast(t('providers.no_domains_found'), 'error');
+    const rawDomains = await api(`/providers/${providerId}/import-domains`);
+    if (!rawDomains.length) return toast(t('providers.no_domains_found'), 'error');
+
+    const domainMap = new Map();
+    for (const d of rawDomains) {
+      const key = d.domain;
+      if (domainMap.has(key)) {
+        const existing = domainMap.get(key);
+        if ((existing.record_type === 'A' && d.record_type === 'AAAA') ||
+            (existing.record_type === 'AAAA' && d.record_type === 'A')) {
+          existing.record_type = 'A+AAAA';
+          existing.current_ip = existing.record_type === 'A' ? existing.current_ip : d.current_ip;
+        }
+      } else {
+        domainMap.set(key, { ...d });
+      }
+    }
+    const domains = [...domainMap.values()];
 
     let html = `<p style="margin-bottom:12px">${t('providers.select_domains', { n: domains.length })}</p>`;
     html += `<div style="max-height:300px;overflow-y:auto">`;
@@ -658,11 +674,16 @@ function renderDomains(el) {
         ${!allDomains.length ? `<tr><td colspan="7"><div class="empty-state">${t('domains.no_domains')}</div></td></tr>` :
           allDomains.map(d => {
             const prov = state.providers.find(p => p.id === d.provider_id);
+            const isDual = d.record_type === 'A+AAAA';
+            const ipDisplay = isDual
+              ? `<div><span class="badge badge-ok" style="font-size:10px;padding:1px 5px">v4</span> <code style="font-size:12px">${d.current_ip || '-'}</code></div>
+                 <div><span class="badge badge-pending" style="font-size:10px;padding:1px 5px">v6</span> <code style="font-size:12px">${d.current_ipv6 || '-'}</code></div>`
+              : `<code style="font-size:12px">${d.current_ip || '-'}</code>`;
             return `<tr>
               <td><strong>${d.domain}</strong></td>
-              <td>${d.record_type}</td>
+              <td>${isDual ? '<span class="badge" style="background:#7c3aed20;color:#7c3aed">A+AAAA</span>' : d.record_type}</td>
               <td>${prov ? providerBadge(prov.type) : '-'}</td>
-              <td><code style="font-family:var(--mono);font-size:12px">${d.current_ip || '-'}</code></td>
+              <td>${ipDisplay}</td>
               <td>${d.enabled ? statusBadge(d.status) : statusBadge('disabled')}${d.last_error ? `<div style="font-size:11px;color:var(--danger);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.last_error}">${d.last_error}</div>` : ''}</td>
               <td style="font-size:12px;color:var(--text-muted)">${timeAgo(d.last_updated)}</td>
               <td>
@@ -728,7 +749,7 @@ function showDomainModal() {
       <input class="form-input" id="dom-domain" placeholder="sub.example.com"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">${t('domains.record_type')}</label>
-        <select class="form-select" id="dom-type"><option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option></select></div>
+        <select class="form-select" id="dom-type"><option value="A+AAAA">A+AAAA (IPv4+IPv6)</option><option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option></select></div>
       <div class="form-group"><label class="form-label">TTL</label>
         <input class="form-input" id="dom-ttl" type="number" value="1" min="1"></div>
     </div>

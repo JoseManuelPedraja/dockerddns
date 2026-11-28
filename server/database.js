@@ -136,6 +136,12 @@ export async function initDatabase() {
     });
   }
 
+  if (await db.schema.hasTable('domains') && !await db.schema.hasColumn('domains', 'current_ipv6')) {
+    await db.schema.alterTable('domains', t => {
+      t.string('current_ipv6', 64).nullable();
+    });
+  }
+
   if (!await db.schema.hasTable('update_logs')) {
     await db.schema.createTable('update_logs', t => {
       t.increments('id').primary();

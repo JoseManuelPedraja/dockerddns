@@ -4,17 +4,23 @@
 
 <h1 align="center">DockerDDNS</h1>
 
-<p align="center">Panel web completo para gestionar DNS dinámico con múltiples proveedores.<br>Diseñado para ejecutarse en Docker sobre dispositivos de bajo consumo como NanoPi R5C, Raspberry Pi, routers y servidores.</p>
+<p align="center">Panel web completo para gestionar DNS dinámico con múltiples proveedores.<br>Diseñado para ejecutarse en Docker sobre dispositivos de bajo consumo como NanoPi, Raspberry Pi, routers OpenWrt y servidores.</p>
 
-![Docker](https://img.shields.io/badge/docker-ready-blue?logo=docker)
-![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green)
-![License](https://img.shields.io/badge/license-GPL--2.0-blue)
+<p align="center">
+  <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
+  <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Plataformas">
+  <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="Licencia">
+  <img src="https://img.shields.io/badge/RAM-~37MB-brightgreen" alt="RAM">
+  <img src="https://img.shields.io/badge/CPU-~0.04%25-brightgreen" alt="CPU">
+</p>
 
 > **[Read in English](README.md)**
 
-## ✨ Características
+---
 
-- **10 proveedores DDNS** integrados:
+## Características
+
+- **19 proveedores DDNS** integrados:
   - ☁️ **Cloudflare** — API completa con importación de zonas/registros
   - 🦆 **DuckDNS** — DDNS gratuito
   - 🚫 **No-IP** — DDNS con usuario/contraseña
@@ -24,10 +30,19 @@
   - 🏢 **GoDaddy** — API DNS
   - 💲 **Namecheap** — Dynamic DNS
   - 🇪🇺 **OVH** — DynHost
+  - 🇪🇸 **DonDNS** (DonDominio) — DNS español
+  - 🇩🇪 **Strato** — DynDNS alemán
+  - 🇩🇪 **INWX** — DynDNS alemán
+  - 🇨🇭 **Infomaniak** — DynDNS suizo
+  - 🐷 **Porkbun** — API DNS
+  - 🔀 **DNS-O-Matic** — Multi-actualizador OpenDNS
+  - 🇩🇪 **Selfhost.de** — DynDNS alemán
+  - 🔄 **ChangeIP** — DNS dinámico
+  - 🌐 **Hurricane Electric** — DNS he.net
   - 🔧 **Custom URL** — Cualquier proveedor compatible con URL de actualización
 
-- **Detección de IP dual-stack**:
-  - IPv4 e IPv6 simultáneamente
+- **Detección de IP dual-stack (A+AAAA)**:
+  - IPv4 e IPv6 simultáneamente con una sola entrada de dominio
   - 5 proveedores de detección con fallback automático (Cloudflare, ipify, icanhazip, ifconfig, seeip)
 
 - **Interfaz web completa**:
@@ -35,9 +50,9 @@
   - Gestión de proveedores, dominios y notificaciones
   - Importación automática de dominios desde Cloudflare, GoDaddy y deSEC
   - Modo oscuro/claro
-  - Español e Inglés
+  - 8 idiomas: 🇬🇧 Inglés, 🇪🇸 Español, 🇫🇷 Francés, 🇩🇪 Alemán, 🇵🇹 Portugués, 🇮🇹 Italiano, 🇨🇳 Chino, 🇯🇵 Japonés
   - Responsive (móvil y escritorio)
-  - Actualizaciones en tiempo real via WebSocket
+  - Actualizaciones en tiempo real vía WebSocket
 
 - **9 canales de notificación**: Telegram, Discord, Slack, Email (SMTP), ntfy, Webhook, Gotify, Pushover, Matrix
 
@@ -51,7 +66,9 @@
 
 - **Base de datos**: SQLite (por defecto), MariaDB/MySQL o PostgreSQL
 
-## 🚀 Inicio Rápido
+---
+
+## Inicio Rápido
 
 ### Docker Run
 
@@ -72,7 +89,70 @@ docker compose up -d
 
 Abre `http://tu-ip:3000` y completa el asistente de configuración.
 
-## ⚙️ Variables de Entorno
+---
+
+## Despliegue en OpenWrt
+
+DockerDDNS funciona perfectamente en dispositivos OpenWrt con soporte Docker (Dockerman), como NanoPi R5C, NanoPi R6S y routers ARM64 similares.
+
+### Opción 1: Modo host (recomendado para OpenWrt)
+
+El modo host evita problemas de resolución DNS dentro del contenedor y da acceso directo a la red del host:
+
+```bash
+docker run -d \
+  --name ddns-panel \
+  --network host \
+  -v /opt/ddns-data:/app/data \
+  ghcr.io/josemanuelpedraja/dockerddns:latest
+```
+
+El panel será accesible en el puerto `3000` de la IP del router (ej: `http://192.168.1.1:3000`).
+
+### Opción 2: Modo bridge con DNS explícito
+
+Si prefieres el modo bridge con mapeo de puertos, debes especificar servidores DNS porque el resolver local de OpenWrt (`127.0.0.1:53`) no es accesible desde dentro de los contenedores Docker:
+
+```bash
+docker run -d \
+  --name ddns-panel \
+  --dns 8.8.8.8 \
+  --dns 1.1.1.1 \
+  -p 3000:3000 \
+  -v /opt/ddns-data:/app/data \
+  ghcr.io/josemanuelpedraja/dockerddns:latest
+```
+
+### Permisos de archivos
+
+El contenedor se ejecuta como usuario no-root (`ddns`, UID 1001). Establece los permisos correctos en el directorio de datos:
+
+```bash
+mkdir -p /opt/ddns-data
+chown -R 1001:1001 /opt/ddns-data
+```
+
+### Auto-inicio al arrancar
+
+Si usas Dockerman (LuCI → Docker), el contenedor se reiniciará automáticamente con la flag `--restart unless-stopped`. También puedes añadirlo manualmente:
+
+```bash
+docker update --restart unless-stopped ddns-panel
+```
+
+### Consumo de recursos
+
+DockerDDNS es extremadamente ligero — ideal para routers y SBCs:
+
+| Recurso | Consumo |
+|---|---|
+| **CPU** | ~0.04% |
+| **RAM** | ~37 MB |
+| **Disco** | ~180 MB (imagen) |
+
+---
+
+## Variables de Entorno
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
@@ -89,7 +169,9 @@ Abre `http://tu-ip:3000` y completa el asistente de configuración.
 | `DDNS_ENCRYPTION_KEY` | auto-generado | Clave AES-256 en hex (64 chars) |
 | `DDNS_DETECTION_TIMEOUT` | `8000` | Timeout de detección de IP (ms) |
 
-## 📦 Docker Compose con MariaDB
+---
+
+## Docker Compose con MariaDB
 
 ```yaml
 services:
@@ -139,7 +221,9 @@ volumes:
   ddns-db-data:
 ```
 
-## 🔧 Detrás de un Reverse Proxy
+---
+
+## Detrás de un Reverse Proxy
 
 ### Nginx
 
@@ -163,7 +247,9 @@ server {
 
 Recuerda activar `DDNS_TRUST_PROXY=true`.
 
-## 🛠️ Desarrollo Local
+---
+
+## Desarrollo Local
 
 ```bash
 git clone https://github.com/JoseManuelPedraja/dockerddns.git
@@ -174,17 +260,30 @@ DDNS_DATA_DIR=./data npm run dev
 
 Requiere Node.js 20+.
 
-## 📱 Capturas
+---
+
+## Capturas
 
 La primera vez que accedas verás el asistente de configuración para crear tu cuenta de administrador. Después podrás:
 
 1. **Dashboard** — Ver tu IP actual, estado de proveedores y actividad reciente
+   <img width="1919" height="912" alt="Dashboard" src="https://github.com/user-attachments/assets/389c6370-1c90-4cb1-8460-46352adb10cb" />
+
 2. **Proveedores** — Añadir y configurar proveedores DDNS
+   <img width="1919" height="924" alt="Proveedores" src="https://github.com/user-attachments/assets/031931f9-1ebe-4794-92d7-9cc1e79e6937" />
+
 3. **Dominios** — Gestionar dominios e importar automáticamente desde la API del proveedor
+   <img width="1919" height="922" alt="Dominios" src="https://github.com/user-attachments/assets/e9e91049-715d-423d-b523-b4ca5e37341a" />
+
 4. **Notificaciones** — Configurar alertas por Telegram, Discord, email, etc.
+   <img width="1919" height="919" alt="Notificaciones" src="https://github.com/user-attachments/assets/3ddf8a39-3fea-42dd-b538-07716d43ab87" />
+
 5. **Registros** — Ver historial de actualizaciones
+
 6. **Ajustes** — Cuenta, 2FA, tema e idioma
 
-## 📄 Licencia
+---
+
+## Licencia
 
 [GPL-2.0](LICENSE)

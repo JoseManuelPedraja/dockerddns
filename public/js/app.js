@@ -169,10 +169,12 @@ function providerBadge(type) {
   const colors = {
     cloudflare: '#f38020', duckdns: '#4ca84c', noip: '#2e7bcf', dynu: '#0066cc',
     freedns: '#cc6600', desec: '#1a73e8', godaddy: '#1bdbdb', namecheap: '#de5833',
-    ovh: '#000e9c', custom: '#6b7280'
+    ovh: '#000e9c', dondns: '#1e3a5f', strato: '#003d8f', inwx: '#00aeef',
+    infomaniak: '#0098db', porkbun: '#ef6e8a', dnsomatic: '#ff6600', selfhost: '#339933',
+    changeip: '#4169e1', he: '#cc0000', custom: '#6b7280'
   };
   const color = colors[type] || '#6b7280';
-  return `<span class="badge badge-provider" style="background:${color}20;color:${color}">${type}</span>`;
+  return `<span class="badge badge-provider" style="background:${color}20;color:${color}"><img src="/img/providers/${type}.svg" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">${type}</span>`;
 }
 
 // === Pages ===
@@ -462,7 +464,7 @@ function renderProviders(el) {
         ${state.providerTypes.map(pt => {
           const configured = configuredTypes.has(pt.type);
           return `<div class="provider-type-card ${configured ? 'configured' : ''}" data-type="${pt.type}">
-            <div class="provider-type-icon" style="color:${pt.color || '#6b7280'}">${pt.icon || '🔌'}</div>
+            <div class="provider-type-icon">${pt.logo ? `<img src="${pt.logo}" alt="${pt.label}" style="width:48px;height:48px">` : `<span style="color:${pt.color || '#6b7280'}">${pt.icon || '🔌'}</span>`}</div>
             <div class="provider-type-name">${pt.label}</div>
             <div class="provider-type-desc">${pt.desc || ''}</div>
             <button class="btn btn-sm ${configured ? '' : 'btn-primary'} provider-quick-add" data-type="${pt.type}">

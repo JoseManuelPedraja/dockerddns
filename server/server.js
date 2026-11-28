@@ -32,14 +32,14 @@ if (TRUST_PROXY) app.set('trust proxy', 1);
 
 app.use(helmet({
   contentSecurityPolicy: {
+    useDefaults: false,
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:"],
-      connectSrc: ["'self'", "ws:", "wss:"],
-      upgradeInsecureRequests: []
+      connectSrc: ["'self'", "ws:", "wss:"]
     }
   },
   crossOriginEmbedderPolicy: false,

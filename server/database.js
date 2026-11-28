@@ -1,6 +1,7 @@
 import knex from 'knex';
 import { resolve } from 'path';
 import crypto from 'crypto';
+import fs from 'fs';
 
 const DATA_DIR = process.env.DDNS_DATA_DIR || '/app/data';
 const DB_TYPE = (process.env.DDNS_DB_TYPE || 'sqlite').toLowerCase();
@@ -41,11 +42,9 @@ function getEncKey() {
   if (ENC_KEY_HEX && ENC_KEY_HEX.length === 64) return Buffer.from(ENC_KEY_HEX, 'hex');
   const keyPath = resolve(DATA_DIR, '.enc_key');
   try {
-    const fs = await import('fs');
     return fs.readFileSync(keyPath);
   } catch {
     const key = crypto.randomBytes(32);
-    const fs = await import('fs');
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(keyPath, key, { mode: 0o600 });
     return key;
@@ -58,7 +57,6 @@ async function encKey() {
   if (ENC_KEY_HEX && ENC_KEY_HEX.length === 64) {
     _encKey = Buffer.from(ENC_KEY_HEX, 'hex');
   } else {
-    const fs = await import('fs');
     const keyPath = resolve(DATA_DIR, '.enc_key');
     try {
       _encKey = fs.readFileSync(keyPath);

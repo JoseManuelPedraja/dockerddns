@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import ConnectSessionKnex from 'connect-session-knex';
+import fs from 'fs';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -109,7 +110,6 @@ setSocketIO(io);
 
 async function start() {
   try {
-    const fs = await import('fs');
     fs.mkdirSync(DATA_DIR, { recursive: true });
   } catch { /* may already exist or no permissions */ }
 

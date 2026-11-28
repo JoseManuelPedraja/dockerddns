@@ -1,51 +1,53 @@
-# 🌐 DDNS Panel
+# DDNS Panel
 
-Panel web completo para gestionar DNS dinámico con múltiples proveedores. Diseñado para ejecutarse en Docker sobre dispositivos de bajo consumo como NanoPi R5C, Raspberry Pi, routers y servidores.
+Full-featured web panel for managing Dynamic DNS with multiple providers. Designed to run in Docker on low-power devices such as NanoPi R5C, Raspberry Pi, routers, and servers.
 
 ![Docker](https://img.shields.io/badge/docker-ready-blue?logo=docker)
 ![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green)
 ![License](https://img.shields.io/badge/license-GPL--2.0-blue)
 
-## ✨ Características
+> **[Leer en Español](README_ES.md)**
 
-- **10 proveedores DDNS** integrados:
-  - ☁️ **Cloudflare** — API completa con importación de zonas/registros
-  - 🦆 **DuckDNS** — DDNS gratuito
-  - 🚫 **No-IP** — DDNS con usuario/contraseña
-  - 🔄 **Dynu** — DDNS gratuito
-  - 🆓 **FreeDNS** (afraid.org) — DDNS gratuito
-  - 🔒 **deSEC.io** — DDNS seguro
-  - 🏢 **GoDaddy** — API DNS
-  - 💲 **Namecheap** — Dynamic DNS
-  - 🇪🇺 **OVH** — DynHost
-  - 🔧 **Custom URL** — Cualquier proveedor compatible con URL de actualización
+## Features
 
-- **Detección de IP dual-stack**:
-  - IPv4 e IPv6 simultáneamente
-  - 5 proveedores de detección con fallback automático (Cloudflare, ipify, icanhazip, ifconfig, seeip)
+- **10 DDNS providers** built-in:
+  - **Cloudflare** — Full API with zone/record import
+  - **DuckDNS** — Free DDNS
+  - **No-IP** — DDNS with username/password
+  - **Dynu** — Free DDNS
+  - **FreeDNS** (afraid.org) — Free DDNS
+  - **deSEC.io** — Secure DDNS
+  - **GoDaddy** — DNS API
+  - **Namecheap** — Dynamic DNS
+  - **OVH** — DynHost
+  - **Custom URL** — Any provider compatible with an update URL
 
-- **Interfaz web completa**:
-  - Dashboard con estado en tiempo real
-  - Gestión de proveedores, dominios y notificaciones
-  - Importación automática de dominios desde Cloudflare, GoDaddy y deSEC
-  - Modo oscuro/claro
-  - Español e Inglés
-  - Responsive (móvil y escritorio)
-  - Actualizaciones en tiempo real via WebSocket
+- **Dual-stack IP detection**:
+  - Simultaneous IPv4 and IPv6
+  - 5 detection providers with automatic fallback (Cloudflare, ipify, icanhazip, ifconfig, seeip)
 
-- **9 canales de notificación**: Telegram, Discord, Slack, Email (SMTP), ntfy, Webhook, Gotify, Pushover, Matrix
+- **Full web interface**:
+  - Dashboard with real-time status
+  - Provider, domain, and notification management
+  - Automatic domain import from Cloudflare, GoDaddy, and deSEC
+  - Dark/light mode
+  - English and Spanish
+  - Responsive (mobile and desktop)
+  - Real-time updates via WebSocket
 
-- **Seguridad**:
-  - Autenticación con bcrypt
-  - 2FA (TOTP) opcional
-  - Credenciales cifradas AES-256-GCM
+- **9 notification channels**: Telegram, Discord, Slack, Email (SMTP), ntfy, Webhook, Gotify, Pushover, Matrix
+
+- **Security**:
+  - bcrypt authentication
+  - Optional 2FA (TOTP)
+  - AES-256-GCM encrypted credentials
   - Helmet CSP, rate limiting
-  - Contenedor read-only, non-root
-  - Registro de auditoría
+  - Read-only, non-root container
+  - Audit log
 
-- **Base de datos**: SQLite (por defecto), MariaDB/MySQL o PostgreSQL
+- **Database**: SQLite (default), MariaDB/MySQL, or PostgreSQL
 
-## 🚀 Inicio Rápido
+## Quick Start
 
 ### Docker Run
 
@@ -64,26 +66,26 @@ curl -O https://raw.githubusercontent.com/JoseManuelPedraja/dockerddns/main/dock
 docker compose up -d
 ```
 
-Abre `http://tu-ip:3000` y completa el asistente de configuración.
+Open `http://your-ip:3000` and complete the setup wizard.
 
-## ⚙️ Variables de Entorno
+## Environment Variables
 
-| Variable | Por defecto | Descripción |
+| Variable | Default | Description |
 |---|---|---|
-| `DDNS_PORT` | `3000` | Puerto del servidor web |
-| `DDNS_DATA_DIR` | `/app/data` | Directorio de datos |
-| `DDNS_SESSION_SECRET` | auto-generado | Secreto de sesión (cámbialo!) |
-| `DDNS_TRUST_PROXY` | `false` | Activar si usas reverse proxy |
-| `DDNS_DB_TYPE` | `sqlite` | `sqlite`, `mariadb`, `mysql` o `postgres` |
-| `DDNS_DB_HOST` | `localhost` | Host de la base de datos |
-| `DDNS_DB_PORT` | `3306`/`5432` | Puerto de la base de datos |
-| `DDNS_DB_USER` | `ddns` | Usuario de la base de datos |
-| `DDNS_DB_PASS` | - | Contraseña de la base de datos |
-| `DDNS_DB_NAME` | `ddns_panel` | Nombre de la base de datos |
-| `DDNS_ENCRYPTION_KEY` | auto-generado | Clave AES-256 en hex (64 chars) |
-| `DDNS_DETECTION_TIMEOUT` | `8000` | Timeout de detección de IP (ms) |
+| `DDNS_PORT` | `3000` | Web server port |
+| `DDNS_DATA_DIR` | `/app/data` | Data directory |
+| `DDNS_SESSION_SECRET` | auto-generated | Session secret (change it!) |
+| `DDNS_TRUST_PROXY` | `false` | Enable if using a reverse proxy |
+| `DDNS_DB_TYPE` | `sqlite` | `sqlite`, `mariadb`, `mysql`, or `postgres` |
+| `DDNS_DB_HOST` | `localhost` | Database host |
+| `DDNS_DB_PORT` | `3306`/`5432` | Database port |
+| `DDNS_DB_USER` | `ddns` | Database user |
+| `DDNS_DB_PASS` | - | Database password |
+| `DDNS_DB_NAME` | `ddns_panel` | Database name |
+| `DDNS_ENCRYPTION_KEY` | auto-generated | AES-256 key in hex (64 chars) |
+| `DDNS_DETECTION_TIMEOUT` | `8000` | IP detection timeout (ms) |
 
-## 📦 Docker Compose con MariaDB
+## Docker Compose with MariaDB
 
 ```yaml
 services:
@@ -96,7 +98,7 @@ services:
     volumes:
       - ddns-data:/app/data
     environment:
-      - DDNS_SESSION_SECRET=tu-secreto-aqui
+      - DDNS_SESSION_SECRET=your-secret-here
       - DDNS_DB_TYPE=mariadb
       - DDNS_DB_HOST=ddns-db
       - DDNS_DB_PORT=3306
@@ -133,14 +135,14 @@ volumes:
   ddns-db-data:
 ```
 
-## 🔧 Detrás de un Reverse Proxy
+## Behind a Reverse Proxy
 
 ### Nginx
 
 ```nginx
 server {
     listen 80;
-    server_name ddns.tudominio.com;
+    server_name ddns.yourdomain.com;
 
     location / {
         proxy_pass http://localhost:3000;
@@ -155,9 +157,9 @@ server {
 }
 ```
 
-Recuerda activar `DDNS_TRUST_PROXY=true`.
+Remember to set `DDNS_TRUST_PROXY=true`.
 
-## 🛠️ Desarrollo Local
+## Local Development
 
 ```bash
 git clone https://github.com/JoseManuelPedraja/dockerddns.git
@@ -166,19 +168,19 @@ npm install
 DDNS_DATA_DIR=./data npm run dev
 ```
 
-Requiere Node.js 20+.
+Requires Node.js 20+.
 
-## 📱 Capturas
+## Screenshots
 
-La primera vez que accedas verás el asistente de configuración para crear tu cuenta de administrador. Después podrás:
+On first access you will see the setup wizard to create your admin account. After that you can:
 
-1. **Dashboard** — Ver tu IP actual, estado de proveedores y actividad reciente
-2. **Proveedores** — Añadir y configurar proveedores DDNS
-3. **Dominios** — Gestionar dominios e importar automáticamente desde la API del proveedor
-4. **Notificaciones** — Configurar alertas por Telegram, Discord, email, etc.
-5. **Registros** — Ver historial de actualizaciones
-6. **Ajustes** — Cuenta, 2FA, tema e idioma
+1. **Dashboard** — View your current IP, provider status, and recent activity
+2. **Providers** — Add and configure DDNS providers
+3. **Domains** — Manage domains and auto-import from the provider API
+4. **Notifications** — Set up alerts via Telegram, Discord, email, etc.
+5. **Logs** — View update history
+6. **Settings** — Account, 2FA, theme, and language
 
-## 📄 Licencia
+## License
 
 [GPL-2.0](LICENSE)

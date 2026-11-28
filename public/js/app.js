@@ -319,7 +319,7 @@ function renderApp() {
         </nav>
         <div class="sidebar-footer">
           <div>${state.user?.username || 'admin'}</div>
-          <div class="version">DDNS Panel v1.0.0</div>
+          <div class="version">DDNS Panel v${state.status?.version || ''}</div>
         </div>
       </aside>
       <div class="main">

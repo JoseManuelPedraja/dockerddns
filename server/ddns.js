@@ -1,7 +1,10 @@
+import { readFileSync } from 'fs';
 import { db, decrypt, encrypt } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
 import { sendNotifications } from './notification/index.js';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const timers = new Map();
 let io = null;
@@ -204,6 +207,7 @@ export async function getStatus() {
     active_domains: domains.filter(d => d.enabled).length,
     ok_domains: domains.filter(d => d.status === 'ok').length,
     error_domains: domains.filter(d => d.status === 'error').length,
-    ip_providers: ipProviders
+    ip_providers: ipProviders,
+    version: pkg.version
   };
 }

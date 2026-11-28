@@ -77,8 +77,9 @@ export class CloudflareProvider extends DDNSProvider {
   }
 
   async findRecord(zoneId, domain, type) {
-    const data = await this.api(`/zones/${zoneId}/dns_records?name=${domain}&type=${type}`);
-    return data.result[0] || null;
+    const data = await this.api(`/zones/${zoneId}/dns_records?type=${type}&per_page=100`);
+    const name = domain.toLowerCase();
+    return data.result.find(r => r.name.toLowerCase() === name) || null;
   }
 
   async update(domain, ip, recordType = 'A') {
@@ -89,16 +90,31 @@ export class CloudflareProvider extends DDNSProvider {
     if (existing) {
       if (existing.content === ip) return { changed: false, ip };
       await this.api(`/zones/${zoneId}/dns_records/${existing.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ content: ip, proxied, ttl: 1 })
+        method: 'PUT',
+        body: JSON.stringify({ type: recordType, name: domain, content: ip, proxied, ttl: 1 })
       });
       return { changed: true, ip, old_ip: existing.content };
     }
 
-    await this.api(`/zones/${zoneId}/dns_records`, {
-      method: 'POST',
-      body: JSON.stringify({ type: recordType, name: domain, content: ip, proxied, ttl: 1 })
-    });
+    try {
+      await this.api(`/zones/${zoneId}/dns_records`, {
+        method: 'POST',
+        body: JSON.stringify({ type: recordType, name: domain, content: ip, proxied, ttl: 1 })
+      });
+    } catch (err) {
+      if (err.message.includes('already exists')) {
+        const record = await this.findRecord(zoneId, domain, recordType);
+        if (record) {
+          if (record.content === ip) return { changed: false, ip };
+          await this.api(`/zones/${zoneId}/dns_records/${record.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ type: recordType, name: domain, content: ip, proxied, ttl: 1 })
+          });
+          return { changed: true, ip, old_ip: record.content };
+        }
+      }
+      throw err;
+    }
     return { changed: true, ip, old_ip: null };
   }
 }

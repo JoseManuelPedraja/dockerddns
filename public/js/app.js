@@ -194,7 +194,7 @@ function renderLogin() {
         <button class="btn btn-primary" id="login-btn">${t('auth.login')}</button>
       </div>
       <div style="padding:0 32px 16px;text-align:center">
-        <button class="lang-toggle" onclick="window.__toggleLang()">${state.lang === 'es' ? 'EN' : 'ES'}</button>
+        <button class="lang-toggle" onclick="window.__toggleLang()">${state.lang === 'es' ? '🇬🇧 EN' : '🇪🇸 ES'}</button>
         <button class="theme-toggle" onclick="window.__toggleTheme()">${state.theme === 'dark' ? '☀️' : '🌙'}</button>
       </div>
     </div>
@@ -284,7 +284,7 @@ function renderApp() {
             <span class="topbar-title">${pages.find(p => p.id === state.page)?.label || ''}</span>
           </div>
           <div class="topbar-actions">
-            <button class="lang-toggle" id="lang-btn">${state.lang === 'es' ? 'EN' : 'ES'}</button>
+            <button class="lang-toggle" id="lang-btn">${state.lang === 'es' ? '🇬🇧 EN' : '🇪🇸 ES'}</button>
             <button class="theme-toggle" id="theme-btn">${state.theme === 'dark' ? '☀️' : '🌙'}</button>
             <button class="btn btn-sm btn-ghost" id="logout-btn">${t('auth.logout')}</button>
           </div>
@@ -940,7 +940,7 @@ async function loadLogsTable() {
       <td><code style="font-size:11px">${l.old_ip || '-'}</code></td>
       <td><code style="font-size:11px">${l.new_ip || '-'}</code></td>
       <td>${statusBadge(l.status)}</td>
-      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(l.message || '').replace(/"/g, '&quot;')}">${l.message || '-'}</td>
+      <td style="font-size:12px;word-break:break-word" title="${(l.message || '').replace(/"/g, '&quot;')}">${l.message || '-'}</td>
     </tr>`).join('');
   } catch { /* ignore */ }
 }

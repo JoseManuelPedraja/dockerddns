@@ -175,10 +175,19 @@ Requires Node.js 20+.
 On first access you will see the setup wizard to create your admin account. After that you can:
 
 1. **Dashboard** — View your current IP, provider status, and recent activity
+   <img width="1919" height="912" alt="imagen" src="https://github.com/user-attachments/assets/389c6370-1c90-4cb1-8460-46352adb10cb" />
+
 2. **Providers** — Add and configure DDNS providers
+   <img width="1919" height="924" alt="imagen" src="https://github.com/user-attachments/assets/031931f9-1ebe-4794-92d7-9cc1e79e6937" />
+
 3. **Domains** — Manage domains and auto-import from the provider API
+   <img width="1919" height="922" alt="imagen" src="https://github.com/user-attachments/assets/e9e91049-715d-423d-b523-b4ca5e37341a" />
+
 4. **Notifications** — Set up alerts via Telegram, Discord, email, etc.
+   <img width="1919" height="919" alt="imagen" src="https://github.com/user-attachments/assets/3ddf8a39-3fea-42dd-b538-07716d43ab87" />
+
 5. **Logs** — View update history
+
 6. **Settings** — Account, 2FA, theme, and language
 
 ## License

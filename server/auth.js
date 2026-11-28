@@ -1,4 +1,4 @@
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { db, encrypt, decrypt, addAuditLog } from './database.js';
 import * as OTPAuth from 'otpauth';
 

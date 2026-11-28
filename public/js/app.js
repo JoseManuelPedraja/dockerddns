@@ -60,10 +60,48 @@ function toggleTheme() {
   applyTheme();
 }
 
-function toggleLang() {
-  state.lang = state.lang === 'es' ? 'en' : 'es';
-  localStorage.setItem('ddns_lang', state.lang);
+const LANGS = [
+  { code: 'en', flag: '🇬🇧', label: 'English' },
+  { code: 'es', flag: '🇪🇸', label: 'Español' },
+  { code: 'fr', flag: '🇫🇷', label: 'Français' },
+  { code: 'de', flag: '🇩🇪', label: 'Deutsch' },
+  { code: 'pt', flag: '🇧🇷', label: 'Português' },
+  { code: 'it', flag: '🇮🇹', label: 'Italiano' },
+  { code: 'zh', flag: '🇨🇳', label: '中文' },
+  { code: 'ja', flag: '🇯🇵', label: '日本語' }
+];
+
+function setLang(code) {
+  state.lang = code;
+  localStorage.setItem('ddns_lang', code);
   loadI18n().then(render);
+}
+
+function currentLangFlag() {
+  return (LANGS.find(l => l.code === state.lang) || LANGS[0]).flag;
+}
+
+function langMenuHtml(containerId) {
+  return `<div class="lang-menu" id="${containerId}">
+    ${LANGS.map(l => `<button class="lang-option ${l.code === state.lang ? 'active' : ''}" data-lang="${l.code}">
+      ${l.flag} ${l.label}
+    </button>`).join('')}
+  </div>`;
+}
+
+function bindLangMenu(btn, containerId) {
+  btn.onclick = e => {
+    e.stopPropagation();
+    let menu = document.getElementById(containerId);
+    if (menu) { menu.remove(); return; }
+    btn.insertAdjacentHTML('afterend', langMenuHtml(containerId));
+    menu = document.getElementById(containerId);
+    menu.querySelectorAll('.lang-option').forEach(opt => {
+      opt.onclick = ev => { ev.stopPropagation(); setLang(opt.dataset.lang); };
+    });
+    const close = () => { menu?.remove(); document.removeEventListener('click', close); };
+    setTimeout(() => document.addEventListener('click', close), 0);
+  };
 }
 
 // === Toast ===
@@ -142,7 +180,7 @@ function renderSetup() {
   $('#app').innerHTML = `<div class="login-wrap">
     <div class="login-card">
       <div class="login-header">
-        <img src="/img/logo.svg" alt="DDNS Panel">
+        <img src="/img/logo.png" alt="DockerDDNS" style="max-width:180px">
         <h2>${t('setup.title')}</h2>
         <p>${t('setup.subtitle')}</p>
       </div>
@@ -180,7 +218,7 @@ function renderLogin() {
   $('#app').innerHTML = `<div class="login-wrap">
     <div class="login-card">
       <div class="login-header">
-        <img src="/img/logo.svg" alt="DDNS Panel">
+        <img src="/img/logo.png" alt="DockerDDNS" style="max-width:180px">
         <h2>${t('auth.login_title')}</h2>
         <p>${t('auth.login_subtitle')}</p>
       </div>
@@ -194,7 +232,7 @@ function renderLogin() {
         <button class="btn btn-primary" id="login-btn">${t('auth.login')}</button>
       </div>
       <div style="padding:0 32px 16px;text-align:center">
-        <button class="lang-toggle" onclick="window.__toggleLang()">${state.lang === 'es' ? '🇬🇧 EN' : '🇪🇸 ES'}</button>
+        <button class="lang-toggle" id="login-lang-btn">${currentLangFlag()} ${state.lang.toUpperCase()}</button>
         <button class="theme-toggle" onclick="window.__toggleTheme()">${state.theme === 'dark' ? '☀️' : '🌙'}</button>
       </div>
     </div>
@@ -221,6 +259,7 @@ function renderLogin() {
 
   $('#login-btn').onclick = doLogin;
   $('#login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  bindLangMenu($('#login-lang-btn'), 'login-lang-menu');
 }
 
 async function loadUser() {
@@ -264,8 +303,7 @@ function renderApp() {
     <div class="layout">
       <aside class="sidebar ${state.sidebarOpen ? 'open' : ''}" id="sidebar">
         <div class="sidebar-header">
-          <img src="/img/logo.svg" alt="Logo">
-          <h1>DDNS Panel</h1>
+          <img src="/img/logo-sidebar.png" alt="DockerDDNS" class="sidebar-logo">
         </div>
         <nav class="sidebar-nav">
           ${pages.map(p => `<div class="nav-item ${state.page === p.id ? 'active' : ''}" data-page="${p.id}">
@@ -284,7 +322,7 @@ function renderApp() {
             <span class="topbar-title">${pages.find(p => p.id === state.page)?.label || ''}</span>
           </div>
           <div class="topbar-actions">
-            <button class="lang-toggle" id="lang-btn">${state.lang === 'es' ? '🇬🇧 EN' : '🇪🇸 ES'}</button>
+            <button class="lang-toggle" id="lang-btn">${currentLangFlag()} ${state.lang.toUpperCase()}</button>
             <button class="theme-toggle" id="theme-btn">${state.theme === 'dark' ? '☀️' : '🌙'}</button>
             <button class="btn btn-sm btn-ghost" id="logout-btn">${t('auth.logout')}</button>
           </div>
@@ -298,7 +336,7 @@ function renderApp() {
   });
   $('#menu-toggle').onclick = () => { state.sidebarOpen = !state.sidebarOpen; $('#sidebar').classList.toggle('open'); };
   $('#theme-btn').onclick = () => { toggleTheme(); render(); };
-  $('#lang-btn').onclick = () => { toggleLang(); };
+  bindLangMenu($('#lang-btn'), 'topbar-lang-menu');
   $('#logout-btn').onclick = async () => {
     await api('/auth/logout', { method: 'POST' });
     state.user = null;
@@ -971,9 +1009,8 @@ function renderSettings(el) {
             </div>
           </div>
           <div class="form-group"><label class="form-label">${t('settings.language')}</label>
-            <div style="display:flex;gap:8px">
-              <button class="btn btn-sm ${state.lang === 'es' ? 'btn-primary' : ''}" id="lang-es">🇪🇸 Español</button>
-              <button class="btn btn-sm ${state.lang === 'en' ? 'btn-primary' : ''}" id="lang-en">🇬🇧 English</button>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              ${LANGS.map(l => `<button class="btn btn-sm ${state.lang === l.code ? 'btn-primary' : ''} settings-lang" data-lang="${l.code}">${l.flag} ${l.label}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -992,8 +1029,9 @@ function renderSettings(el) {
 
   $('#theme-light').onclick = () => { state.theme = 'light'; applyTheme(); renderApp(); };
   $('#theme-dark').onclick = () => { state.theme = 'dark'; applyTheme(); renderApp(); };
-  $('#lang-es').onclick = () => { state.lang = 'es'; localStorage.setItem('ddns_lang', 'es'); loadI18n().then(() => renderApp()); };
-  $('#lang-en').onclick = () => { state.lang = 'en'; localStorage.setItem('ddns_lang', 'en'); loadI18n().then(() => renderApp()); };
+  el.querySelectorAll('.settings-lang').forEach(btn => {
+    btn.onclick = () => setLang(btn.dataset.lang);
+  });
   $('#change-pass-btn').onclick = showChangePasswordModal;
   $('#setup-2fa-btn').onclick = () => state.user?.totp_enabled ? showDisable2FAModal() : showSetup2FAModal();
 }
@@ -1114,7 +1152,6 @@ function render() {
 // === Global helpers ===
 window.__closeModal = closeModal;
 window.__toggleTheme = toggleTheme;
-window.__toggleLang = toggleLang;
 
 // === Init ===
 async function init() {

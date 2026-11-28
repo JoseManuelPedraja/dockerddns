@@ -1,6 +1,10 @@
-# 🌐 DDNS Panel
+<p align="center">
+  <img src="public/img/logo.png" alt="DockerDDNS" width="300">
+</p>
 
-Panel web completo para gestionar DNS dinámico con múltiples proveedores. Diseñado para ejecutarse en Docker sobre dispositivos de bajo consumo como NanoPi R5C, Raspberry Pi, routers y servidores.
+<h1 align="center">DockerDDNS</h1>
+
+<p align="center">Panel web completo para gestionar DNS dinámico con múltiples proveedores.<br>Diseñado para ejecutarse en Docker sobre dispositivos de bajo consumo como NanoPi R5C, Raspberry Pi, routers y servidores.</p>
 
 ![Docker](https://img.shields.io/badge/docker-ready-blue?logo=docker)
 ![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green)

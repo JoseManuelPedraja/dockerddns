@@ -438,16 +438,15 @@ function renderProviders(el) {
     ${state.providers.length ? `<div style="display:flex;justify-content:space-between;align-items:center;margin:24px 0 16px">
       <h3>${t('providers.my_providers')}</h3>
       <button class="btn btn-primary" id="add-provider">+ ${t('providers.add')}</button>
-    </div>` : ''}
-    ${state.providers.length ? `<div class="card"><div class="table-wrap"><table>` : ''}
+    </div>
+    <div class="card"><div class="table-wrap"><table>
       <thead><tr>
         <th>${t('providers.name')}</th><th>${t('providers.type')}</th>
         <th>${t('providers.interval')}</th><th>${t('providers.domains')}</th>
         <th>${t('providers.status')}</th><th>${t('providers.actions')}</th>
       </tr></thead>
       <tbody id="providers-tbody">
-        ${!state.providers.length ? `<tr><td colspan="6"><div class="empty-state">${t('providers.no_providers')}</div></td></tr>` :
-          state.providers.map(p => {
+        ${state.providers.map(p => {
             const doms = state.domains.filter(d => d.provider_id === p.id);
             return `<tr>
               <td><strong>${p.name}</strong></td>

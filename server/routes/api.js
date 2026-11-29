@@ -131,9 +131,11 @@ router.get('/providers/:id/import-domains', async (req, res) => {
 
 // Domains CRUD
 router.get('/domains', async (req, res) => {
+  const userProviders = await db('providers').where({ user_id: req.session.userId }).select('id');
+  const providerIds = userProviders.map(p => p.id);
   const providerId = req.query.provider_id;
-  const q = db('domains');
-  if (providerId) q.where({ provider_id: providerId });
+  let q = db('domains').whereIn('provider_id', providerIds);
+  if (providerId) q = q.where({ provider_id: providerId });
   const domains = await q;
   res.json(domains);
 });
@@ -181,6 +183,8 @@ router.post('/domains/bulk', async (req, res) => {
 router.put('/domains/:id', async (req, res) => {
   const d = await db('domains').where({ id: req.params.id }).first();
   if (!d) return res.status(404).json({ error: 'Domain not found' });
+  const p = await db('providers').where({ id: d.provider_id, user_id: req.session.userId }).first();
+  if (!p) return res.status(403).json({ error: 'Forbidden' });
   const updates = {};
   if (req.body.enabled !== undefined) updates.enabled = req.body.enabled;
   if (req.body.record_type) updates.record_type = req.body.record_type;
@@ -194,12 +198,18 @@ router.put('/domains/:id', async (req, res) => {
 router.delete('/domains/:id', async (req, res) => {
   const d = await db('domains').where({ id: req.params.id }).first();
   if (!d) return res.status(404).json({ error: 'Domain not found' });
+  const p = await db('providers').where({ id: d.provider_id, user_id: req.session.userId }).first();
+  if (!p) return res.status(403).json({ error: 'Forbidden' });
   await db('domains').where({ id: req.params.id }).del();
   await addAuditLog(req.session.userId, 'domain_delete', `Deleted domain: ${d.domain}`, req.ip);
   res.json({ success: true });
 });
 
 router.post('/domains/:id/update', async (req, res) => {
+  const d = await db('domains').where({ id: req.params.id }).first();
+  if (!d) return res.status(404).json({ error: 'Domain not found' });
+  const p = await db('providers').where({ id: d.provider_id, user_id: req.session.userId }).first();
+  if (!p) return res.status(403).json({ error: 'Forbidden' });
   try {
     const result = await forceUpdateDomain(parseInt(req.params.id));
     res.json(result);
@@ -315,7 +325,7 @@ router.get('/backup', async (req, res) => {
     version: 1,
     created: new Date().toISOString(),
     providers: providers.map(p => ({ type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval, ipv4_enabled: p.ipv4_enabled, ipv6_enabled: p.ipv6_enabled, ip4_provider: p.ip4_provider, ip6_provider: p.ip6_provider, enabled: p.enabled })),
-    domains: domains.map(d => ({ provider_name: providers.find(p => p.id === d.provider_id)?.name, domain: d.domain, record_type: d.record_type, proxied: d.proxied, ttl: d.ttl, enabled: d.enabled })),
+    domains: domains.map(d => ({ provider_name: providers.find(p => p.id === d.provider_id)?.name, domain: d.domain, record_type: d.record_type, proxied: d.proxied, ttl: d.ttl, enabled: d.enabled, tags: d.tags || '' })),
     notifications: notifications.map(n => ({ type: n.type, name: n.name, config_enc: n.config_enc, on_ip_change: n.on_ip_change, on_error: n.on_error, on_restore: n.on_restore, enabled: n.enabled })),
     settings: settings.reduce((o, s) => { o[s.key] = s.value; return o; }, {})
   });

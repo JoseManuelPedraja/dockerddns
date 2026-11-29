@@ -49,6 +49,13 @@ app.use(helmet({
 }));
 
 app.get('/metrics', async (req, res) => {
+  const metricsToken = process.env.DDNS_METRICS_TOKEN;
+  if (metricsToken) {
+    const auth = req.headers.authorization;
+    if (!auth || auth !== `Bearer ${metricsToken}`) {
+      return res.status(401).send('# unauthorized\n');
+    }
+  }
   try {
     const body = await getMetrics();
     res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8').send(body);
@@ -81,7 +88,7 @@ const sessionMiddleware = session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: false,
+    secure: TRUST_PROXY,
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     sameSite: 'lax'
@@ -108,8 +115,8 @@ app.use('/api/', apiLimiter);
 
 app.get('/api/public/status', async (req, res) => {
   const enabled = await getSetting('status_page_enabled', 'false');
-  if (enabled !== 'true') return res.status(404).json({ error: 'Status page not enabled' });
-  const domains = await db('domains').select('domain', 'record_type', 'status', 'current_ip', 'last_updated', 'tags');
+  if (enabled !== 'true') return res.status(404).json({ error: 'Not found' });
+  const domains = await db('domains').select('domain', 'record_type', 'status', 'last_updated', 'tags');
   const title = await getSetting('status_page_title', 'Service Status');
   res.json({
     title,
@@ -152,6 +159,10 @@ io.on('connection', socket => {
 setSocketIO(io);
 
 async function start() {
+  if (SESSION_SECRET.startsWith('change-me-')) {
+    console.warn('[SECURITY] ⚠ Using auto-generated session secret. Set DDNS_SESSION_SECRET for persistent sessions.');
+  }
+
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   } catch { /* may already exist or no permissions */ }

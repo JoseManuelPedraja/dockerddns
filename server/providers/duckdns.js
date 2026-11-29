@@ -11,9 +11,9 @@ export class DuckDNSProvider extends DDNSProvider {
   }
 
   async verify() {
-    const res = await fetch(`https://www.duckdns.org/update?domains=verify&token=${this.config.token}&verbose=true`);
-    const text = await res.text();
-    if (text.startsWith('KO')) throw new Error('Invalid DuckDNS token');
+    if (!this.config.token || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(this.config.token)) {
+      throw new Error('Invalid DuckDNS token format (must be a UUID)');
+    }
     return { valid: true };
   }
 

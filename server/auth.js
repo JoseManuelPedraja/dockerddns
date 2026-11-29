@@ -61,9 +61,31 @@ export async function disableTotp(userId) {
   await db('users').where({ id: userId }).update({ totp_enabled: false, totp_secret: null });
 }
 
-export function requireAuth(req, res, next) {
+import crypto from 'crypto';
+
+export async function requireAuth(req, res, next) {
   if (req.session && req.session.userId) return next();
+  const auth = req.headers.authorization;
+  if (auth?.startsWith('Bearer ')) {
+    const token = auth.slice(7);
+    const hash = crypto.createHash('sha256').update(token).digest('hex');
+    const row = await db('api_tokens').where({ token_hash: hash }).first();
+    if (row) {
+      req.session = req.session || {};
+      req.session.userId = row.user_id;
+      db('api_tokens').where({ id: row.id }).update({ last_used: new Date().toISOString() }).catch(() => {});
+      return next();
+    }
+  }
   res.status(401).json({ error: 'unauthorized' });
+}
+
+export function generateApiToken() {
+  return 'ddns_' + crypto.randomBytes(24).toString('base64url');
+}
+
+export function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }
 
 export async function isSetupComplete() {

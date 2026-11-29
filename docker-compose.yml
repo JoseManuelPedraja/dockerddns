@@ -9,7 +9,6 @@ services:
       - ddns-data:/app/data
     environment:
       - DDNS_PORT=3000
-      - DDNS_SESSION_SECRET=change-me-to-a-random-string
       # - DDNS_TRUST_PROXY=true
       # - DDNS_DB_TYPE=sqlite
     security_opt:
@@ -19,11 +18,27 @@ services:
     read_only: true
     tmpfs:
       - /tmp:noexec,nosuid,size=64m
+    # Docker Secrets (optional — avoids plain-text passwords in environment)
+    # secrets:
+    #   - ddns_session_secret
+    #   - ddns_encryption_key
+    # environment:
+    #   - DDNS_SESSION_SECRET_FILE=/run/secrets/ddns_session_secret
+    #   - DDNS_ENCRYPTION_KEY_FILE=/run/secrets/ddns_encryption_key
 
 volumes:
   ddns-data:
 
-# --- MariaDB example (uncomment to use) ---
+# --- Docker Secrets example (uncomment to use) ---
+# secrets:
+#   ddns_session_secret:
+#     file: ./secrets/session_secret.txt
+#   ddns_encryption_key:
+#     file: ./secrets/encryption_key.txt
+#   ddns_db_pass:
+#     file: ./secrets/db_pass.txt
+
+# --- MariaDB with Secrets example (uncomment to use) ---
 # services:
 #   ddns-panel:
 #     image: ghcr.io/josemanuelpedraja/dockerddns:latest
@@ -34,14 +49,16 @@ volumes:
 #     volumes:
 #       - ddns-data:/app/data
 #     environment:
-#       - DDNS_PORT=3000
-#       - DDNS_SESSION_SECRET=change-me-to-a-random-string
 #       - DDNS_DB_TYPE=mariadb
 #       - DDNS_DB_HOST=ddns-db
 #       - DDNS_DB_PORT=3306
 #       - DDNS_DB_USER=ddns
-#       - DDNS_DB_PASS=ddns_password
 #       - DDNS_DB_NAME=ddns_panel
+#       - DDNS_SESSION_SECRET_FILE=/run/secrets/ddns_session_secret
+#       - DDNS_DB_PASS_FILE=/run/secrets/ddns_db_pass
+#     secrets:
+#       - ddns_session_secret
+#       - ddns_db_pass
 #     depends_on:
 #       ddns-db:
 #         condition: service_healthy
@@ -57,15 +74,23 @@ volumes:
 #     volumes:
 #       - ddns-db-data:/var/lib/mysql
 #     environment:
-#       - MYSQL_ROOT_PASSWORD=root_password
+#       - MYSQL_ROOT_PASSWORD_FILE=/run/secrets/ddns_db_pass
 #       - MYSQL_DATABASE=ddns_panel
 #       - MYSQL_USER=ddns
-#       - MYSQL_PASSWORD=ddns_password
+#       - MYSQL_PASSWORD_FILE=/run/secrets/ddns_db_pass
+#     secrets:
+#       - ddns_db_pass
 #     healthcheck:
 #       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
 #       interval: 10s
 #       timeout: 5s
 #       retries: 5
+#
+# secrets:
+#   ddns_session_secret:
+#     file: ./secrets/session_secret.txt
+#   ddns_db_pass:
+#     file: ./secrets/db_pass.txt
 #
 # volumes:
 #   ddns-data:

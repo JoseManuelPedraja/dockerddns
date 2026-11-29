@@ -4,6 +4,40 @@
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
+const SVG_ICONS = {
+  dashboard: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  providers: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="18" r="1" fill="currentColor"/></svg>',
+  domains: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  notifications: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+  logs: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+  settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  globe: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  user: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  palette: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2"/><circle cx="17.5" cy="10.5" r="2"/><circle cx="8.5" cy="7.5" r="2"/><circle cx="6.5" cy="12.5" r="2"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16c3.3 0 6-2.7 6-6 0-5.5-4.5-10-10-10z"/></svg>',
+  key: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>',
+  save: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  chart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+  clipboard: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>',
+  sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+  moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+  download: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  externalLink: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  arrowUp: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+};
+function icon(name, size) {
+  const svg = SVG_ICONS[name] || '';
+  if (!size) return svg;
+  return svg.replace(/width="\d+"/, `width="${size}"`).replace(/height="\d+"/, `height="${size}"`);
+}
+
 let state = {
   page: 'dashboard',
   user: null,
@@ -240,7 +274,7 @@ function renderLogin() {
       </div>
       <div style="padding:0 32px 16px;text-align:center">
         <button class="lang-toggle" id="login-lang-btn">${currentLangFlag()} ${state.lang.toUpperCase()}</button>
-        <button class="theme-toggle" onclick="window.__toggleTheme()">${state.theme === 'dark' ? '☀️' : '🌙'}</button>
+        <button class="theme-toggle" onclick="window.__toggleTheme()">${state.theme === 'dark' ? icon('sun') : icon('moon')}</button>
       </div>
     </div>
   </div>`;
@@ -298,12 +332,12 @@ async function loadAppData() {
 // === Main Layout ===
 function renderApp() {
   const pages = [
-    { id: 'dashboard', icon: '📊', label: t('nav.dashboard') },
-    { id: 'providers', icon: '🔌', label: t('nav.providers') },
-    { id: 'domains', icon: '🌐', label: t('nav.domains') },
-    { id: 'notifications', icon: '🔔', label: t('nav.notifications') },
-    { id: 'logs', icon: '📋', label: t('nav.logs') },
-    { id: 'settings', icon: '⚙️', label: t('nav.settings') },
+    { id: 'dashboard', icon: icon('dashboard'), label: t('nav.dashboard') },
+    { id: 'providers', icon: icon('providers'), label: t('nav.providers') },
+    { id: 'domains', icon: icon('domains'), label: t('nav.domains') },
+    { id: 'notifications', icon: icon('notifications'), label: t('nav.notifications') },
+    { id: 'logs', icon: icon('logs'), label: t('nav.logs') },
+    { id: 'settings', icon: icon('settings'), label: t('nav.settings') },
   ];
 
   $('#app').innerHTML = `
@@ -319,18 +353,18 @@ function renderApp() {
         </nav>
         <div class="sidebar-footer">
           <div>${state.user?.username || 'admin'}</div>
-          <div class="version">DDNS Panel v${state.status?.version || ''}</div>
+          <div class="version">DDNS Panel v${state.status?.version || ''}${state.status?.update?.version && state.status.update.version !== state.status.version ? ` · <a href="${state.status.update.url}" target="_blank" rel="noopener" style="color:var(--warning);text-decoration:none" title="${t('settings.update_available') || 'Update available'}">v${state.status.update.version} ${icon('arrowUp')}</a>` : ''}</div>
         </div>
       </aside>
       <div class="main">
         <header class="topbar">
           <div style="display:flex;align-items:center;gap:12px">
-            <button class="mobile-toggle" id="menu-toggle">☰</button>
+            <button class="mobile-toggle" id="menu-toggle">${icon('menu')}</button>
             <span class="topbar-title">${pages.find(p => p.id === state.page)?.label || ''}</span>
           </div>
           <div class="topbar-actions">
             <button class="lang-toggle" id="lang-btn">${currentLangFlag()} ${state.lang.toUpperCase()}</button>
-            <button class="theme-toggle" id="theme-btn">${state.theme === 'dark' ? '☀️' : '🌙'}</button>
+            <button class="theme-toggle" id="theme-btn">${state.theme === 'dark' ? icon('sun') : icon('moon')}</button>
             <button class="btn btn-sm btn-ghost" id="logout-btn">${t('auth.logout')}</button>
           </div>
         </header>
@@ -369,7 +403,9 @@ function renderPage() {
 // === Dashboard ===
 function renderDashboard(el) {
   const s = state.status || {};
+  const hasUpdate = s.update?.version && s.update.version !== s.version;
   el.innerHTML = `
+    ${hasUpdate ? `<div class="alert alert-update" style="background:var(--warning-light);color:var(--warning);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;display:flex;align-items:center;gap:8px;font-weight:600">${icon('arrowUp')} ${t('dashboard.update_available') || 'Update available'}: <a href="${s.update.url}" target="_blank" rel="noopener" style="color:inherit">v${s.update.version}</a> <span style="font-weight:400;opacity:0.8">(${t('dashboard.current') || 'current'}: v${s.version})</span></div>` : ''}
     <div class="ip-hero">
       <div class="ip-card ip-card-v4">
         <div class="ip-card-header"><span class="ip-card-badge">IPv4</span></div>
@@ -382,19 +418,19 @@ function renderDashboard(el) {
     </div>
 
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-icon">🔌</div>
+      <div class="stat-card"><div class="stat-icon">${icon('providers', 24)}</div>
         <div class="stat-value">${s.providers?.length || 0}</div>
         <div class="stat-label">${t('dashboard.providers')}</div>
       </div>
-      <div class="stat-card"><div class="stat-icon">🌐</div>
+      <div class="stat-card"><div class="stat-icon">${icon('domains', 24)}</div>
         <div class="stat-value">${s.total_domains || 0}</div>
         <div class="stat-label">${t('dashboard.total_domains')}</div>
       </div>
-      <div class="stat-card"><div class="stat-icon">✅</div>
+      <div class="stat-card"><div class="stat-icon" style="color:var(--success)">${icon('check', 24)}</div>
         <div class="stat-value" style="color:var(--success)">${s.ok_domains || 0}</div>
         <div class="stat-label">${t('dashboard.ok_domains')}</div>
       </div>
-      <div class="stat-card"><div class="stat-icon">❌</div>
+      <div class="stat-card"><div class="stat-icon" style="color:var(--danger)">${icon('x', 24)}</div>
         <div class="stat-value" style="color:var(--danger)">${s.error_domains || 0}</div>
         <div class="stat-label">${t('dashboard.error_domains')}</div>
       </div>
@@ -403,7 +439,7 @@ function renderDashboard(el) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div class="card">
         <div class="card-header"><h3>${t('dashboard.providers_status')}</h3>
-          <button class="btn btn-sm" id="refresh-status">↻ ${t('dashboard.refresh')}</button>
+          <button class="btn btn-sm" id="refresh-status">${icon('refresh')} ${t('dashboard.refresh')}</button>
         </div>
         <div class="card-body" id="providers-list">
           ${!s.providers?.length ? `<div class="empty-state"><p>${t('dashboard.no_providers')}</p>
@@ -427,6 +463,18 @@ function renderDashboard(el) {
         <div class="card-header"><h3>${t('dashboard.recent_activity')}</h3></div>
         <div class="card-body" id="recent-activity" style="max-height:400px;overflow-y:auto"></div>
       </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">
+        <h3>${t('dashboard.ip_history') || 'IP History'}</h3>
+        <select id="ip-history-days" class="form-control" style="width:auto;padding:4px 8px;font-size:12px">
+          <option value="7">7 ${t('dashboard.days') || 'days'}</option>
+          <option value="30" selected>30 ${t('dashboard.days') || 'days'}</option>
+          <option value="90">90 ${t('dashboard.days') || 'days'}</option>
+        </select>
+      </div>
+      <div class="card-body" id="ip-history-timeline" style="max-height:400px;overflow-y:auto"></div>
     </div>`;
 
   if ($('#go-providers')) $('#go-providers').onclick = () => { state.page = 'providers'; renderApp(); };
@@ -438,8 +486,34 @@ function renderDashboard(el) {
       toast(t('dashboard.refreshed'), 'success');
     } catch (err) { toast(err.message, 'error'); }
   };
+  $('#ip-history-days').onchange = () => loadIpHistory();
 
   loadRecentLogs();
+  loadIpHistory();
+}
+
+async function loadIpHistory() {
+  const el = $('#ip-history-timeline');
+  if (!el) return;
+  const days = $('#ip-history-days')?.value || '30';
+  try {
+    const history = await api(`/ip-history?days=${days}`);
+    if (!history.length) {
+      el.innerHTML = `<div class="empty-state" style="padding:24px"><p style="color:var(--text-muted)">${t('dashboard.no_ip_history') || 'No IP changes recorded yet'}</p></div>`;
+      return;
+    }
+    el.innerHTML = history.map(h => `<div class="activity-item">
+      <div class="activity-dot ${h.ip_type === 'v6' ? 'info' : 'success'}"></div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong>${h.domain}</strong>
+          <span class="badge badge-ok">${h.ip_type === 'v6' ? 'IPv6' : 'IPv4'}</span>
+          <code style="font-size:12px;background:var(--bg-secondary);padding:2px 6px;border-radius:4px">${h.ip}</code>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${timeAgo(h.changed_at)}${h.source ? ' · ' + h.source : ''}</div>
+      </div>
+    </div>`).join('');
+  } catch {}
 }
 
 async function loadRecentLogs() {
@@ -469,7 +543,7 @@ function renderProviders(el) {
         ${state.providerTypes.map(pt => {
           const configured = configuredTypes.has(pt.type);
           return `<div class="provider-type-card ${configured ? 'configured' : ''}" data-type="${pt.type}">
-            <div class="provider-type-icon">${pt.logo ? `<img src="${pt.logo}" alt="${pt.label}" style="width:48px;height:48px">` : `<span style="color:${pt.color || '#6b7280'}">${pt.icon || '🔌'}</span>`}</div>
+            <div class="provider-type-icon">${pt.logo ? `<img src="${pt.logo}" alt="${pt.label}" style="width:48px;height:48px">` : `<span style="color:${pt.color || '#6b7280'}">${pt.icon || icon('providers', 24)}</span>`}</div>
             <div class="provider-type-name">${pt.label}</div>
             <div class="provider-type-desc">${pt.desc || ''}</div>
             <button class="btn btn-sm ${configured ? '' : 'btn-primary'} provider-quick-add" data-type="${pt.type}">
@@ -500,10 +574,10 @@ function renderProviders(el) {
               <td>${doms.length}</td>
               <td>${p.enabled ? statusBadge('ok') : statusBadge('disabled')}</td>
               <td>
-                <button class="btn btn-sm provider-update" data-id="${p.id}" title="${t('providers.force_update')}">↻</button>
-                <button class="btn btn-sm provider-edit" data-id="${p.id}" title="${t('providers.edit')}">✏️</button>
+                <button class="btn btn-sm provider-update" data-id="${p.id}" title="${t('providers.force_update')}">${icon('refresh')}</button>
+                <button class="btn btn-sm provider-edit" data-id="${p.id}" title="${t('providers.edit')}">${icon('edit')}</button>
                 <button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${p.type}" title="${t('providers.import')}">📥</button>
-                <button class="btn btn-sm btn-danger provider-delete" data-id="${p.id}" data-name="${p.name}" title="${t('providers.delete')}">🗑️</button>
+                <button class="btn btn-sm btn-danger provider-delete" data-id="${p.id}" data-name="${p.name}" title="${t('providers.delete')}">${icon('trash')}</button>
               </td>
             </tr>`;
           }).join('')}
@@ -516,13 +590,13 @@ function renderProviders(el) {
   if ($('#add-provider')) $('#add-provider').onclick = () => showProviderModal();
   el.querySelectorAll('.provider-update').forEach(btn => {
     btn.onclick = async () => {
-      btn.disabled = true; btn.innerHTML = '<span class="spin">↻</span>';
+      btn.disabled = true; btn.innerHTML = `<span class="spin">${icon('refresh')}</span>`;
       try {
         await api(`/providers/${btn.dataset.id}/update`, { method: 'POST' });
         toast(t('providers.updated'), 'success');
         await loadAppData(); renderProviders(el);
       } catch (err) { toast(err.message, 'error'); }
-      btn.disabled = false; btn.textContent = '↻';
+      btn.disabled = false; btn.innerHTML = icon('refresh');
     };
   });
   el.querySelectorAll('.provider-edit').forEach(btn => {
@@ -699,13 +773,18 @@ async function importDomains(providerId, type) {
 // === Domains ===
 function renderDomains(el) {
   const allDomains = state.domains;
+  const allTags = [...new Set(allDomains.flatMap(d => (d.tags || '').split(',').map(t => t.trim()).filter(Boolean)))].sort();
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <select class="form-select" id="domain-filter" style="width:auto">
           <option value="">${t('domains.all_providers')}</option>
           ${state.providers.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
         </select>
+        ${allTags.length ? `<select class="form-select" id="domain-tag-filter" style="width:auto">
+          <option value="">${t('domains.all_tags') || 'All tags'}</option>
+          ${allTags.map(tag => `<option value="${tag}">${tag}</option>`).join('')}
+        </select>` : ''}
       </div>
       <button class="btn btn-primary" id="add-domain">+ ${t('domains.add')}</button>
     </div>
@@ -723,20 +802,24 @@ function renderDomains(el) {
               ? `<div><span class="badge badge-ok" style="font-size:10px;padding:1px 5px">v4</span> <code style="font-size:12px">${d.current_ip || '-'}</code></div>
                  <div><span class="badge badge-pending" style="font-size:10px;padding:1px 5px">v6</span> <code style="font-size:12px">${d.current_ipv6 || '-'}</code></div>`
               : `<code style="font-size:12px">${d.current_ip || '-'}</code>`;
+            const domTags = (d.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+            const isWild = d.domain.startsWith('*.');
             return `<tr>
-              <td><strong>${d.domain}</strong></td>
+              <td><strong>${d.domain}</strong>${isWild ? ' <span class="badge" style="font-size:10px;padding:1px 6px;background:#a855f722;color:#a855f7">wildcard</span>' : ''}${domTags.length ? `<div style="margin-top:2px">${domTags.map(tag => `<span class="badge" style="font-size:10px;padding:1px 6px;background:var(--primary-light);color:var(--primary);margin-right:3px">${tag}</span>`).join('')}</div>` : ''}</td>
               <td>${isDual ? '<span class="badge" style="background:#7c3aed20;color:#7c3aed">A+AAAA</span>' : d.record_type}</td>
               <td>${prov ? providerBadge(prov.type) : '-'}</td>
               <td>${ipDisplay}</td>
               <td>${d.enabled ? statusBadge(d.status) : statusBadge('disabled')}${d.last_error ? `<div style="font-size:11px;color:var(--danger);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.last_error}">${d.last_error}</div>` : ''}</td>
               <td style="font-size:12px;color:var(--text-muted)">${timeAgo(d.last_updated)}</td>
               <td>
-                <button class="btn btn-sm domain-update" data-id="${d.id}" title="${t('domains.force_update')}">↻</button>
+                <button class="btn btn-sm domain-update" data-id="${d.id}" title="${t('domains.force_update')}">${icon('refresh')}</button>
+                <button class="btn btn-sm domain-propagation" data-id="${d.id}" title="${t('domains.check_propagation') || 'Check DNS propagation'}">${icon('globe')}</button>
+                <button class="btn btn-sm domain-ssl" data-id="${d.id}" title="${t('domains.check_ssl') || 'Check SSL certificate'}">${icon('lock')}</button>
                 <label class="toggle" title="${d.enabled ? t('domains.disable') : t('domains.enable')}">
                   <input type="checkbox" class="domain-toggle" data-id="${d.id}" ${d.enabled ? 'checked' : ''}>
                   <span class="slider"></span>
                 </label>
-                <button class="btn btn-sm btn-danger domain-delete" data-id="${d.id}" data-name="${d.domain}">🗑️</button>
+                <button class="btn btn-sm btn-danger domain-delete" data-id="${d.id}" data-name="${d.domain}">${icon('trash')}</button>
               </td>
             </tr>`;
           }).join('')}
@@ -750,6 +833,18 @@ function renderDomains(el) {
     else state.domains = state.status.providers.flatMap(p => p.domains || []);
     renderDomains(el);
   };
+  if ($('#domain-tag-filter')) {
+    $('#domain-tag-filter').onchange = e => {
+      const tag = e.target.value;
+      if (tag) {
+        const all = state.status.providers.flatMap(p => p.domains || []);
+        state.domains = all.filter(d => (d.tags || '').split(',').map(t => t.trim()).includes(tag));
+      } else {
+        state.domains = state.status.providers.flatMap(p => p.domains || []);
+      }
+      renderDomains(el);
+    };
+  }
 
   el.querySelectorAll('.domain-update').forEach(btn => {
     btn.onclick = async () => {
@@ -759,6 +854,36 @@ function renderDomains(el) {
         toast(r.success ? t('domains.updated') : r.error, r.success ? 'success' : 'error');
         await loadAppData(); renderDomains(el);
       } catch (err) { toast(err.message, 'error'); }
+      btn.disabled = false;
+    };
+  });
+  el.querySelectorAll('.domain-propagation').forEach(btn => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const r = await api(`/domains/${btn.dataset.id}/propagation`);
+        const lines = r.results.map(p => `${p.match ? '✅' : '❌'} ${p.resolver}: ${p.ips?.join(', ') || 'timeout'}`).join('\n');
+        alert(`DNS Propagation — ${r.domain} (${r.type})\nExpected: ${r.expected}\n\n${lines}`);
+      } catch (err) { toast(err.message, 'error'); }
+      btn.innerHTML = icon('globe');
+      btn.disabled = false;
+    };
+  });
+  el.querySelectorAll('.domain-ssl').forEach(btn => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const r = await api(`/domains/${btn.dataset.id}/ssl`);
+        if (r.error) {
+          alert(`SSL Check — ${r.subject}\n\n❌ ${r.error}`);
+        } else {
+          const icon = r.expired ? '🔴' : r.warning ? '🟡' : '🟢';
+          alert(`SSL Certificate — ${r.subject}\n\n${icon} ${r.expired ? 'EXPIRED' : r.daysLeft + ' days left'}\nIssuer: ${r.issuer}\nValid: ${r.validFrom?.slice(0,10)} → ${r.validTo?.slice(0,10)}`);
+        }
+      } catch (err) { toast(err.message, 'error'); }
+      btn.innerHTML = icon('lock');
       btn.disabled = false;
     };
   });
@@ -790,13 +915,15 @@ function showDomainModal() {
         ${state.providers.map(p => `<option value="${p.id}">${p.name} (${p.type})</option>`).join('')}
       </select></div>
     <div class="form-group"><label class="form-label">${t('domains.domain')}</label>
-      <input class="form-input" id="dom-domain" placeholder="sub.example.com"></div>
+      <input class="form-input" id="dom-domain" placeholder="sub.example.com or *.example.com"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">${t('domains.record_type')}</label>
         <select class="form-select" id="dom-type"><option value="A+AAAA">A+AAAA (IPv4+IPv6)</option><option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option></select></div>
       <div class="form-group"><label class="form-label">TTL</label>
         <input class="form-input" id="dom-ttl" type="number" value="1" min="1"></div>
     </div>
+    <div class="form-group"><label class="form-label">${t('domains.tags') || 'Tags'}</label>
+      <input class="form-input" id="dom-tags" placeholder="${t('domains.tags_help') || 'web, production, internal (comma separated)'}"></div>
     <div class="form-group"><label class="form-check"><input type="checkbox" id="dom-proxied"> ${t('domains.proxied')}</label>
       <div class="form-help">${t('domains.proxied_help')}</div></div>`;
 
@@ -813,7 +940,8 @@ function showDomainModal() {
         domain,
         record_type: modal.querySelector('#dom-type').value,
         ttl: parseInt(modal.querySelector('#dom-ttl').value) || 1,
-        proxied: modal.querySelector('#dom-proxied').checked
+        proxied: modal.querySelector('#dom-proxied').checked,
+        tags: (modal.querySelector('#dom-tags')?.value || '').trim()
       }});
       toast(t('domains.created'), 'success');
       closeModal(); await loadAppData(); renderDomains($('#page-content'));
@@ -839,13 +967,13 @@ function renderNotifications(el) {
             <td><strong>${n.name}</strong></td>
             <td>${n.type}</td>
             <td style="font-size:12px">
-              ${n.on_ip_change ? '🔄 IP' : ''} ${n.on_error ? '❌ Error' : ''} ${n.on_restore ? '✅ Restore' : ''}
+              ${n.on_ip_change ? `${icon('refresh')} IP` : ''} ${n.on_error ? `${icon('x')} Error` : ''} ${n.on_restore ? `${icon('check')} Restore` : ''}
             </td>
             <td>${n.enabled ? statusBadge('ok') : statusBadge('disabled')}</td>
             <td>
               <button class="btn btn-sm notif-test" data-id="${n.id}">📤 ${t('notifications.test')}</button>
               <label class="toggle"><input type="checkbox" class="notif-toggle" data-id="${n.id}" ${n.enabled ? 'checked' : ''}><span class="slider"></span></label>
-              <button class="btn btn-sm btn-danger notif-delete" data-id="${n.id}">🗑️</button>
+              <button class="btn btn-sm btn-danger notif-delete" data-id="${n.id}">${icon('trash')}</button>
             </td>
           </tr>`).join('')}
       </tbody>
@@ -891,9 +1019,9 @@ function showNotifModal() {
     <div style="margin-top:12px">
       <div class="form-label">${t('notifications.trigger_events')}</div>
       <div style="display:flex;gap:16px;margin-top:4px">
-        <label class="form-check"><input type="checkbox" id="notif-ip" checked> 🔄 ${t('notifications.on_ip_change')}</label>
-        <label class="form-check"><input type="checkbox" id="notif-err" checked> ❌ ${t('notifications.on_error')}</label>
-        <label class="form-check"><input type="checkbox" id="notif-restore" checked> ✅ ${t('notifications.on_restore')}</label>
+        <label class="form-check"><input type="checkbox" id="notif-ip" checked> ${t('notifications.on_ip_change')}</label>
+        <label class="form-check"><input type="checkbox" id="notif-err" checked> ${t('notifications.on_error')}</label>
+        <label class="form-check"><input type="checkbox" id="notif-restore" checked> ${t('notifications.on_restore')}</label>
       </div>
     </div>`;
 
@@ -948,8 +1076,8 @@ function renderLogs(el) {
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <div></div>
       <div style="display:flex;gap:8px">
-        <button class="btn btn-sm" id="refresh-logs">↻ ${t('logs.refresh')}</button>
-        <button class="btn btn-sm btn-danger" id="clear-logs">🗑️ ${t('logs.clear')}</button>
+        <button class="btn btn-sm" id="refresh-logs">${icon('refresh')} ${t('logs.refresh')}</button>
+        <button class="btn btn-sm btn-danger" id="clear-logs">${icon('trash')} ${t('logs.clear')}</button>
       </div>
     </div>
     <div class="card"><div class="table-wrap"><table>
@@ -995,7 +1123,7 @@ function renderSettings(el) {
   el.innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div class="card">
-        <div class="card-header"><h3>👤 ${t('settings.account')}</h3></div>
+        <div class="card-header"><h3>${icon('user')} ${t('settings.account')}</h3></div>
         <div class="card-body">
           <div class="form-group"><label class="form-label">${t('auth.username')}</label>
             <input class="form-input" value="${state.user?.username || ''}" disabled></div>
@@ -1007,12 +1135,12 @@ function renderSettings(el) {
       </div>
 
       <div class="card">
-        <div class="card-header"><h3>🎨 ${t('settings.appearance')}</h3></div>
+        <div class="card-header"><h3>${icon('palette')} ${t('settings.appearance')}</h3></div>
         <div class="card-body">
           <div class="form-group"><label class="form-label">${t('settings.theme')}</label>
             <div style="display:flex;gap:8px">
-              <button class="btn btn-sm ${state.theme === 'light' ? 'btn-primary' : ''}" id="theme-light">☀️ ${t('settings.light')}</button>
-              <button class="btn btn-sm ${state.theme === 'dark' ? 'btn-primary' : ''}" id="theme-dark">🌙 ${t('settings.dark')}</button>
+              <button class="btn btn-sm ${state.theme === 'light' ? 'btn-primary' : ''}" id="theme-light">${icon('sun')} ${t('settings.light')}</button>
+              <button class="btn btn-sm ${state.theme === 'dark' ? 'btn-primary' : ''}" id="theme-dark">${icon('moon')} ${t('settings.dark')}</button>
             </div>
           </div>
           <div class="form-group"><label class="form-label">${t('settings.language')}</label>
@@ -1023,8 +1151,46 @@ function renderSettings(el) {
         </div>
       </div>
 
+      <div class="card">
+        <div class="card-header"><h3>${icon('key')} ${t('settings.api_tokens') || 'API Tokens'}</h3></div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${t('settings.api_tokens_desc') || 'Create tokens for REST API access (scripts, Home Assistant, etc.)'}</p>
+          <div id="tokens-list" style="margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px">
+            <input class="form-input" id="token-name-input" placeholder="${t('settings.token_name') || 'Token name'}" style="max-width:200px">
+            <button class="btn btn-sm btn-primary" id="create-token-btn">+ ${t('settings.create_token') || 'Create'}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>${icon('save')} ${t('settings.backup') || 'Backup & Restore'}</h3></div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${t('settings.backup_desc') || 'Export or import your providers, domains, notifications, and settings.'}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-primary" id="backup-btn">${icon('download')} ${t('settings.export') || 'Export'}</button>
+            <label class="btn btn-sm" style="cursor:pointer">${icon('upload')} ${t('settings.import') || 'Import'}<input type="file" accept=".json" id="restore-input" style="display:none"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>${icon('chart')} ${t('settings.status_page') || 'Public Status Page'}</h3></div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${t('settings.status_page_desc') || 'Show a public page at /status with the state of your domains.'}</p>
+          <div class="form-group"><label class="form-check">
+            <input type="checkbox" id="status-page-toggle"> ${t('settings.enable_status_page') || 'Enable public status page'}
+          </label></div>
+          <div class="form-group"><label class="form-label">${t('settings.status_page_title') || 'Page title'}</label>
+            <input class="form-input" id="status-page-title" value="" placeholder="Service Status" style="max-width:300px">
+          </div>
+          <button class="btn btn-sm btn-primary" id="status-page-save">${t('common.save') || 'Save'}</button>
+          <a href="/status" target="_blank" class="btn btn-sm" style="margin-left:8px">${icon('externalLink')} ${t('settings.view_status') || 'View'}</a>
+        </div>
+      </div>
+
       <div class="card" style="grid-column:1/-1">
-        <div class="card-header"><h3>📋 ${t('settings.audit_log')}</h3></div>
+        <div class="card-header"><h3>${icon('clipboard')} ${t('settings.audit_log')}</h3></div>
         <div class="card-body"><div class="table-wrap"><table>
           <thead><tr><th>${t('logs.time')}</th><th>${t('settings.action')}</th><th>${t('settings.detail')}</th><th>IP</th></tr></thead>
           <tbody id="audit-tbody"><tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
@@ -1039,8 +1205,78 @@ function renderSettings(el) {
   el.querySelectorAll('.settings-lang').forEach(btn => {
     btn.onclick = () => setLang(btn.dataset.lang);
   });
+  loadApiTokens();
+  $('#create-token-btn').onclick = async () => {
+    const name = $('#token-name-input')?.value?.trim();
+    if (!name) return toast(t('settings.token_name_required') || 'Enter a token name', 'error');
+    const r = await api('/api-tokens', { method: 'POST', body: { name } });
+    if (r.token) {
+      prompt(t('settings.token_created') || 'Token created (copy now — it won\'t be shown again):', r.token);
+      loadApiTokens();
+    }
+  };
   $('#change-pass-btn').onclick = showChangePasswordModal;
   $('#setup-2fa-btn').onclick = () => state.user?.totp_enabled ? showDisable2FAModal() : showSetup2FAModal();
+  $('#backup-btn').onclick = async () => {
+    const data = await api('/backup');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ddns-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(t('settings.backup_done') || 'Backup downloaded', 'success');
+  };
+  $('#restore-input').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!confirm(t('settings.restore_confirm') || 'Restore from backup? Existing items with the same name will be skipped.')) return;
+    const text = await file.text();
+    try {
+      const data = JSON.parse(text);
+      const r = await api('/restore', { method: 'POST', body: data });
+      toast(`${t('settings.restore_done') || 'Restored'}: ${r.imported.providers} providers, ${r.imported.domains} domains, ${r.imported.notifications} notifications`, 'success');
+      await loadAppData(); renderApp();
+    } catch (err) { toast(err.message, 'error'); }
+  };
+  (async () => {
+    try {
+      const settings = await api('/settings');
+      if (settings.status_page_enabled === 'true') $('#status-page-toggle').checked = true;
+      if (settings.status_page_title) $('#status-page-title').value = settings.status_page_title;
+    } catch {}
+  })();
+  $('#status-page-save').onclick = async () => {
+    try {
+      await api('/settings', { method: 'PUT', body: {
+        status_page_enabled: $('#status-page-toggle').checked ? 'true' : 'false',
+        status_page_title: $('#status-page-title').value.trim() || 'Service Status'
+      }});
+      toast(t('settings.saved') || 'Settings saved', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  };
+}
+
+async function loadApiTokens() {
+  const el = $('#tokens-list');
+  if (!el) return;
+  try {
+    const tokens = await api('/api-tokens');
+    if (!tokens.length) { el.innerHTML = `<div style="font-size:12px;color:var(--text-muted)">${t('settings.no_tokens') || 'No tokens created yet'}</div>`; return; }
+    el.innerHTML = tokens.map(tk => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <code style="font-size:12px">${tk.prefix}...</code>
+      <strong style="font-size:13px">${tk.name}</strong>
+      <span style="font-size:11px;color:var(--text-muted)">${tk.last_used ? timeAgo(tk.last_used) : t('settings.never_used') || 'never used'}</span>
+      <button class="btn btn-sm btn-danger token-delete" data-id="${tk.id}" style="margin-left:auto;padding:2px 8px">✕</button>
+    </div>`).join('');
+    el.querySelectorAll('.token-delete').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm(t('settings.delete_token_confirm') || 'Delete this token?')) return;
+        await api(`/api-tokens/${btn.dataset.id}`, { method: 'DELETE' });
+        loadApiTokens();
+      };
+    });
+  } catch {}
 }
 
 async function loadAuditLog() {

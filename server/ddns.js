@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+import fetch from 'node-fetch';
 import { db, decrypt, encrypt } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
@@ -8,6 +9,27 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 
 const timers = new Map();
 let io = null;
+let latestRelease = null;
+let lastUpdateCheck = 0;
+const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+
+async function checkForUpdates() {
+  const now = Date.now();
+  if (latestRelease && now - lastUpdateCheck < UPDATE_CHECK_INTERVAL) return latestRelease;
+  try {
+    const res = await fetch('https://api.github.com/repos/JoseManuelPedraja/dockerddns/releases/latest', {
+      headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'DockerDDNS' },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const latest = (data.tag_name || '').replace(/^v/, '');
+      latestRelease = { version: latest, url: data.html_url, published: data.published_at };
+      lastUpdateCheck = now;
+    }
+  } catch { /* silent — don't block status */ }
+  return latestRelease;
+}
 
 export function setSocketIO(socketIO) { io = socketIO; }
 
@@ -62,11 +84,13 @@ async function updateDomain(providerRow, domainRow) {
         anyChanged = true;
         await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
           'update-A', v4.old_ip || domainRow.current_ip, v4.ip, 'success', 'IPv4 updated');
+        await db('ip_history').insert({ domain_id: domainRow.id, domain: domainRow.domain, ip: v4.ip, ip_type: 'v4', source: providerRow.name });
       }
       if (v6?.changed) {
         anyChanged = true;
         await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
           'update-AAAA', v6.old_ip || domainRow.current_ipv6, v6.ip, 'success', 'IPv6 updated');
+        await db('ip_history').insert({ domain_id: domainRow.id, domain: domainRow.domain, ip: v6.ip, ip_type: 'v6', source: providerRow.name });
       }
       if (anyChanged) {
         emit('domain:updated', { id: domainRow.id, domain: domainRow.domain, ip: v4?.ip, ipv6: v6?.ip });
@@ -101,6 +125,7 @@ async function updateDomain(providerRow, domainRow) {
     if (result.changed) {
       await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
         'update', result.old_ip || domainRow.current_ip, ip, 'success', 'IP updated');
+      await db('ip_history').insert({ domain_id: domainRow.id, domain: domainRow.domain, ip, ip_type: family, source: providerRow.name });
       emit('domain:updated', { id: domainRow.id, domain: domainRow.domain, ip, old_ip: result.old_ip });
       await sendNotifications('ip_change', {
         domain: domainRow.domain, provider: providerRow.name,
@@ -208,6 +233,7 @@ export async function getStatus() {
     ok_domains: domains.filter(d => d.status === 'ok').length,
     error_domains: domains.filter(d => d.status === 'error').length,
     ip_providers: ipProviders,
-    version: pkg.version
+    version: pkg.version,
+    update: await checkForUpdates()
   };
 }

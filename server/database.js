@@ -2,28 +2,29 @@ import knex from 'knex';
 import { resolve } from 'path';
 import crypto from 'crypto';
 import fs from 'fs';
+import { config } from './config.js';
 
-const DATA_DIR = process.env.DDNS_DATA_DIR || '/app/data';
-const DB_TYPE = (process.env.DDNS_DB_TYPE || 'sqlite').toLowerCase();
+const DATA_DIR = config.dataDir;
+const DB_TYPE = config.dbType;
 
 function getConnection() {
   if (DB_TYPE === 'mysql' || DB_TYPE === 'mariadb') {
     return {
-      host: process.env.DDNS_DB_HOST || 'localhost',
-      port: parseInt(process.env.DDNS_DB_PORT || '3306'),
-      user: process.env.DDNS_DB_USER || 'ddns',
-      password: process.env.DDNS_DB_PASS || '',
-      database: process.env.DDNS_DB_NAME || 'ddns_panel',
+      host: config.dbHost,
+      port: config.dbPort,
+      user: config.dbUser,
+      password: config.dbPass,
+      database: config.dbName,
       charset: 'utf8mb4'
     };
   }
   if (DB_TYPE === 'postgres') {
-    return process.env.DDNS_DB_URL || {
-      host: process.env.DDNS_DB_HOST || 'localhost',
-      port: parseInt(process.env.DDNS_DB_PORT || '5432'),
-      user: process.env.DDNS_DB_USER || 'ddns',
-      password: process.env.DDNS_DB_PASS || '',
-      database: process.env.DDNS_DB_NAME || 'ddns_panel'
+    return config.dbUrl || {
+      host: config.dbHost,
+      port: config.dbPort,
+      user: config.dbUser,
+      password: config.dbPass,
+      database: config.dbName
     };
   }
   return { filename: resolve(DATA_DIR, 'ddns.db') };
@@ -36,7 +37,7 @@ const db = knex({
   pool: DB_TYPE === 'sqlite' ? { min: 1, max: 1, afterCreate(conn, cb) { conn.pragma('journal_mode = WAL'); cb(null, conn); } } : { min: 0, max: 5 }
 });
 
-const ENC_KEY_HEX = process.env.DDNS_ENCRYPTION_KEY || '';
+const ENC_KEY_HEX = config.encryptionKey;
 
 function getEncKey() {
   if (ENC_KEY_HEX && ENC_KEY_HEX.length === 64) return Buffer.from(ENC_KEY_HEX, 'hex');
@@ -136,6 +137,12 @@ export async function initDatabase() {
     });
   }
 
+  if (await db.schema.hasTable('domains') && !await db.schema.hasColumn('domains', 'tags')) {
+    await db.schema.alterTable('domains', t => {
+      t.string('tags', 512).nullable().defaultTo('');
+    });
+  }
+
   if (await db.schema.hasTable('domains') && !await db.schema.hasColumn('domains', 'current_ipv6')) {
     await db.schema.alterTable('domains', t => {
       t.string('current_ipv6', 64).nullable();
@@ -186,6 +193,29 @@ export async function initDatabase() {
       t.string('action', 64).notNullable();
       t.string('detail', 512).nullable();
       t.string('ip', 64).nullable();
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  }
+  if (!await db.schema.hasTable('ip_history')) {
+    await db.schema.createTable('ip_history', t => {
+      t.increments('id').primary();
+      t.integer('domain_id').nullable().references('id').inTable('domains').onDelete('SET NULL');
+      t.string('domain', 255).notNullable();
+      t.string('ip', 64).notNullable();
+      t.string('ip_type', 4).defaultTo('v4');
+      t.string('source', 32).nullable();
+      t.timestamp('changed_at').defaultTo(db.fn.now());
+    });
+  }
+
+  if (!await db.schema.hasTable('api_tokens')) {
+    await db.schema.createTable('api_tokens', t => {
+      t.increments('id').primary();
+      t.integer('user_id').notNullable();
+      t.string('name', 128).notNullable();
+      t.string('token_hash', 128).notNullable().unique();
+      t.string('prefix', 8).notNullable();
+      t.timestamp('last_used').nullable();
       t.timestamp('created_at').defaultTo(db.fn.now());
     });
   }

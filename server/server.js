@@ -11,18 +11,20 @@ import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
+import { config } from './config.js';
 import { db, initDatabase, getSetting } from './database.js';
 import { startAllProviders, setSocketIO } from './ddns.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
+import { getMetrics } from './metrics.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const PORT = parseInt(process.env.DDNS_PORT || '3000');
-const DATA_DIR = process.env.DDNS_DATA_DIR || '/app/data';
-const SESSION_SECRET = process.env.DDNS_SESSION_SECRET || 'change-me-' + Math.random().toString(36).slice(2);
-const TRUST_PROXY = process.env.DDNS_TRUST_PROXY === 'true';
+const PORT = config.port;
+const DATA_DIR = config.dataDir;
+const SESSION_SECRET = config.sessionSecret;
+const TRUST_PROXY = config.trustProxy;
 
 const app = express();
 const server = createServer(app);
@@ -46,7 +48,23 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'same-site' }
 }));
 
-app.get('/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
+app.get('/metrics', async (req, res) => {
+  try {
+    const body = await getMetrics();
+    res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8').send(body);
+  } catch (err) {
+    res.status(500).send(`# error: ${err.message}\n`);
+  }
+});
+
+app.get('/health', async (req, res) => {
+  try {
+    await db.raw('SELECT 1');
+    res.json({ status: 'ok', uptime: Math.floor(process.uptime()), db: config.dbType });
+  } catch {
+    res.status(503).json({ status: 'error', uptime: Math.floor(process.uptime()), db: 'unreachable' });
+  }
+});
 
 app.use(express.static(join(__dirname, '..', 'public'), { maxAge: '1h' }));
 app.use('/locales', express.static(join(__dirname, '..', 'locales'), { maxAge: '1h' }));
@@ -88,8 +106,30 @@ const apiLimiter = rateLimit({
 });
 app.use('/api/', apiLimiter);
 
+app.get('/api/public/status', async (req, res) => {
+  const enabled = await getSetting('status_page_enabled', 'false');
+  if (enabled !== 'true') return res.status(404).json({ error: 'Status page not enabled' });
+  const domains = await db('domains').select('domain', 'record_type', 'status', 'current_ip', 'last_updated', 'tags');
+  const title = await getSetting('status_page_title', 'Service Status');
+  res.json({
+    title,
+    generated: new Date().toISOString(),
+    services: domains.map(d => ({
+      domain: d.domain,
+      type: d.record_type,
+      status: d.status,
+      lastChecked: d.last_updated,
+      tags: d.tags || ''
+    }))
+  });
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api', apiRoutes);
+
+app.get('/status', (req, res) => {
+  res.sendFile(join(__dirname, '..', 'public', 'status.html'));
+});
 
 app.get('*', (req, res) => {
   res.sendFile(join(__dirname, '..', 'public', 'index.html'));
@@ -117,7 +157,7 @@ async function start() {
   } catch { /* may already exist or no permissions */ }
 
   await initDatabase();
-  console.log(`[DB] Database initialized (${process.env.DDNS_DB_TYPE || 'sqlite'})`);
+  console.log(`[DB] Database initialized (${config.dbType})`);
 
   await startAllProviders();
 

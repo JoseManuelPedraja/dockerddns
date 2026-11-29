@@ -1,6 +1,7 @@
 import fetch from 'node-fetch';
+import { config } from './config.js';
 
-const TIMEOUT = parseInt(process.env.DDNS_DETECTION_TIMEOUT || '8000');
+const TIMEOUT = config.detectionTimeout;
 
 const PROVIDERS = {
   cloudflare: {

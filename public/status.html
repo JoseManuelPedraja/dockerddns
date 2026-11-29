@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Status</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Inter',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;padding:32px 16px}
+    .container{max-width:720px;margin:0 auto}
+    h1{font-size:24px;text-align:center;margin-bottom:8px}
+    .subtitle{text-align:center;font-size:13px;color:#94a3b8;margin-bottom:32px}
+    .service{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#1e293b;border-radius:10px;margin-bottom:8px}
+    .service-name{font-weight:600;font-size:14px}
+    .service-meta{font-size:12px;color:#94a3b8;margin-top:2px}
+    .badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:12px;text-transform:uppercase}
+    .badge-ok{background:#16a34a22;color:#4ade80}
+    .badge-error{background:#dc262622;color:#f87171}
+    .badge-pending{background:#eab30822;color:#fbbf24}
+    .summary{text-align:center;margin-top:24px;font-size:13px;color:#64748b}
+    .all-ok{text-align:center;font-size:48px;margin-bottom:16px}
+    .error-state{text-align:center;padding:48px;color:#94a3b8}
+    .tag{font-size:10px;padding:1px 6px;border-radius:4px;background:#3b82f622;color:#60a5fa;margin-left:4px}
+  </style>
+</head>
+<body>
+  <div class="container" id="root"></div>
+  <script>
+    (async()=>{
+      const root=document.getElementById('root');
+      try{
+        const r=await fetch('/api/public/status');
+        if(!r.ok){root.innerHTML='<div class="error-state"><h2>Status page not available</h2><p>This feature may not be enabled.</p></div>';return;}
+        const d=await r.json();
+        document.title=d.title;
+        const allOk=d.services.every(s=>s.status==='ok');
+        const okCount=d.services.filter(s=>s.status==='ok').length;
+        root.innerHTML=`
+          <div class="all-ok">${allOk?'✅':'⚠️'}</div>
+          <h1>${d.title}</h1>
+          <div class="subtitle">${allOk?'All systems operational':'Some services may be experiencing issues'}</div>
+          ${d.services.map(s=>{
+            const tags=(s.tags||'').split(',').filter(t=>t.trim()).map(t=>`<span class="tag">${t.trim()}</span>`).join('');
+            return `<div class="service">
+              <div>
+                <div class="service-name">${s.domain}${tags}</div>
+                <div class="service-meta">${s.type} · ${s.lastChecked?new Date(s.lastChecked).toLocaleString():'never checked'}</div>
+              </div>
+              <span class="badge badge-${s.status}">${s.status}</span>
+            </div>`;
+          }).join('')}
+          <div class="summary">${okCount}/${d.services.length} services operational · Updated ${new Date(d.generated).toLocaleString()}</div>`;
+      }catch(e){root.innerHTML='<div class="error-state"><h2>Could not load status</h2></div>';}
+    })();
+  </script>
+</body>
+</html>

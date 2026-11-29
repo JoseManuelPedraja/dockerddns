@@ -5,6 +5,9 @@ import { createProvider, listProviderTypes } from '../providers/index.js';
 import { listIPProviders, detectIPWithFallback } from '../ipdetect.js';
 import { getStatus, restartProvider, forceUpdateProvider, forceUpdateDomain } from '../ddns.js';
 import { listNotificationTypes, SENDERS } from '../notification/index.js';
+import { checkPropagation } from '../dnscheck.js';
+import { checkCertificate } from '../sslcheck.js';
+import { generateApiToken, hashToken } from '../auth.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -136,7 +139,7 @@ router.get('/domains', async (req, res) => {
 });
 
 router.post('/domains', async (req, res) => {
-  const { provider_id, domain, record_type, proxied, ttl, enabled } = req.body;
+  const { provider_id, domain, record_type, proxied, ttl, enabled, tags } = req.body;
   if (!provider_id || !domain) return res.status(400).json({ error: 'Provider and domain required' });
   const p = await db('providers').where({ id: provider_id, user_id: req.session.userId }).first();
   if (!p) return res.status(404).json({ error: 'Provider not found' });
@@ -146,7 +149,8 @@ router.post('/domains', async (req, res) => {
     record_type: record_type || 'A',
     proxied: proxied || false,
     ttl: ttl || 1,
-    enabled: enabled !== false
+    enabled: enabled !== false,
+    tags: tags || ''
   });
   await addAuditLog(req.session.userId, 'domain_add', `Added domain: ${domain}`, req.ip);
   res.json({ id, success: true });
@@ -182,6 +186,7 @@ router.put('/domains/:id', async (req, res) => {
   if (req.body.record_type) updates.record_type = req.body.record_type;
   if (req.body.proxied !== undefined) updates.proxied = req.body.proxied;
   if (req.body.ttl) updates.ttl = req.body.ttl;
+  if (req.body.tags !== undefined) updates.tags = req.body.tags;
   await db('domains').where({ id: req.params.id }).update(updates);
   res.json({ success: true });
 });
@@ -201,6 +206,16 @@ router.post('/domains/:id/update', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// DNS propagation check
+router.get('/domains/:id/propagation', async (req, res) => {
+  const d = await db('domains').where({ id: req.params.id }).first();
+  if (!d) return res.status(404).json({ error: 'Domain not found' });
+  const ip = d.record_type === 'AAAA' ? d.current_ipv6 : d.current_ip;
+  if (!ip) return res.json({ results: [], error: 'No IP recorded yet' });
+  const results = await checkPropagation(d.domain, ip, d.record_type || 'A');
+  res.json({ domain: d.domain, expected: ip, type: d.record_type, results });
 });
 
 // Logs
@@ -290,6 +305,102 @@ router.put('/settings', async (req, res) => {
   }
   await addAuditLog(req.session.userId, 'settings_update', 'Settings updated', req.ip);
   res.json({ success: true });
+});
+
+// Backup & Restore
+router.get('/backup', async (req, res) => {
+  const providers = await db('providers').where({ user_id: req.session.userId });
+  const domains = await db('domains');
+  const notifications = await db('notifications');
+  const settings = await db('settings');
+  res.json({
+    version: 1,
+    created: new Date().toISOString(),
+    providers: providers.map(p => ({ type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval, ipv4_enabled: p.ipv4_enabled, ipv6_enabled: p.ipv6_enabled, ip4_provider: p.ip4_provider, ip6_provider: p.ip6_provider, enabled: p.enabled })),
+    domains: domains.map(d => ({ provider_name: providers.find(p => p.id === d.provider_id)?.name, domain: d.domain, record_type: d.record_type, proxied: d.proxied, ttl: d.ttl, enabled: d.enabled })),
+    notifications: notifications.map(n => ({ type: n.type, name: n.name, config_enc: n.config_enc, on_ip_change: n.on_ip_change, on_error: n.on_error, on_restore: n.on_restore, enabled: n.enabled })),
+    settings: settings.reduce((o, s) => { o[s.key] = s.value; return o; }, {})
+  });
+});
+
+router.post('/restore', async (req, res) => {
+  const data = req.body;
+  if (!data?.version || !data.providers) return res.status(400).json({ error: 'Invalid backup file' });
+  let imported = { providers: 0, domains: 0, notifications: 0 };
+  for (const p of data.providers || []) {
+    const existing = await db('providers').where({ name: p.name, user_id: req.session.userId }).first();
+    if (existing) continue;
+    const [id] = await db('providers').insert({ user_id: req.session.userId, type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval || 300, ipv4_enabled: p.ipv4_enabled !== false, ipv6_enabled: p.ipv6_enabled || false, ip4_provider: p.ip4_provider || 'cloudflare', ip6_provider: p.ip6_provider || 'cloudflare', enabled: p.enabled !== false });
+    imported.providers++;
+    const providerDomains = (data.domains || []).filter(d => d.provider_name === p.name);
+    for (const d of providerDomains) {
+      const existingDom = await db('domains').where({ domain: d.domain, provider_id: id }).first();
+      if (existingDom) continue;
+      await db('domains').insert({ provider_id: id, domain: d.domain, record_type: d.record_type || 'A', proxied: d.proxied || false, ttl: d.ttl || 1, enabled: d.enabled !== false });
+      imported.domains++;
+    }
+  }
+  for (const n of data.notifications || []) {
+    const existing = await db('notifications').where({ name: n.name, type: n.type }).first();
+    if (existing) continue;
+    await db('notifications').insert({ type: n.type, name: n.name, config_enc: n.config_enc, on_ip_change: n.on_ip_change !== false, on_error: n.on_error !== false, on_restore: n.on_restore !== false, enabled: n.enabled !== false });
+    imported.notifications++;
+  }
+  for (const [key, value] of Object.entries(data.settings || {})) {
+    if (key === 'setup_done') continue;
+    await setSetting(key, String(value));
+  }
+  await addAuditLog(req.session.userId, 'backup_restore', `Restored: ${imported.providers} providers, ${imported.domains} domains, ${imported.notifications} notifications`, req.ip);
+  const { startAllProviders } = await import('../ddns.js');
+  await startAllProviders();
+  res.json({ success: true, imported });
+});
+
+// API Tokens
+router.get('/api-tokens', async (req, res) => {
+  const tokens = await db('api_tokens').where({ user_id: req.session.userId }).select('id', 'name', 'prefix', 'last_used', 'created_at');
+  res.json(tokens);
+});
+
+router.post('/api-tokens', async (req, res) => {
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: 'Name required' });
+  const token = generateApiToken();
+  const hash = hashToken(token);
+  const [id] = await db('api_tokens').insert({ user_id: req.session.userId, name, token_hash: hash, prefix: token.slice(0, 8) });
+  await addAuditLog(req.session.userId, 'token_create', `Created API token: ${name}`, req.ip);
+  res.json({ id, token, name, prefix: token.slice(0, 8) });
+});
+
+router.delete('/api-tokens/:id', async (req, res) => {
+  const t = await db('api_tokens').where({ id: req.params.id, user_id: req.session.userId }).first();
+  if (!t) return res.status(404).json({ error: 'Token not found' });
+  await db('api_tokens').where({ id: req.params.id }).del();
+  await addAuditLog(req.session.userId, 'token_delete', `Deleted API token: ${t.name}`, req.ip);
+  res.json({ success: true });
+});
+
+// SSL certificate check
+router.get('/domains/:id/ssl', async (req, res) => {
+  const d = await db('domains').where({ id: req.params.id }).first();
+  if (!d) return res.status(404).json({ error: 'Domain not found' });
+  const hostname = d.domain.replace(/^\*\./, '');
+  try {
+    const cert = await checkCertificate(hostname);
+    res.json(cert);
+  } catch (err) {
+    res.json({ error: err.message, subject: hostname, daysLeft: null, expired: null });
+  }
+});
+
+// IP History
+router.get('/ip-history', async (req, res) => {
+  const { domain_id, days } = req.query;
+  const cutoff = new Date(Date.now() - (parseInt(days) || 30) * 86400000).toISOString();
+  let q = db('ip_history').where('changed_at', '>=', cutoff).orderBy('changed_at', 'desc').limit(500);
+  if (domain_id) q = q.where({ domain_id: parseInt(domain_id) });
+  const history = await q;
+  res.json(history);
 });
 
 // Audit log

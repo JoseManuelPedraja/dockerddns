@@ -5,7 +5,7 @@ import { createProvider, listProviderTypes } from '../providers/index.js';
 import { listIPProviders, detectIPWithFallback } from '../ipdetect.js';
 import { getStatus, restartProvider, forceUpdateProvider, forceUpdateDomain } from '../ddns.js';
 import { listNotificationTypes, SENDERS } from '../notification/index.js';
-import { checkPropagation } from '../dnscheck.js';
+
 import { checkCertificate } from '../sslcheck.js';
 import { generateApiToken, hashToken } from '../auth.js';
 
@@ -208,14 +208,12 @@ router.post('/domains/:id/update', async (req, res) => {
   }
 });
 
-// DNS propagation check
+// DNS propagation info (DoH queries done client-side)
 router.get('/domains/:id/propagation', async (req, res) => {
   const d = await db('domains').where({ id: req.params.id }).first();
   if (!d) return res.status(404).json({ error: 'Domain not found' });
   const ip = d.record_type === 'AAAA' ? d.current_ipv6 : d.current_ip;
-  if (!ip) return res.json({ results: [], error: 'No IP recorded yet' });
-  const results = await checkPropagation(d.domain, ip, d.record_type || 'A');
-  res.json({ domain: d.domain, expected: ip, type: d.record_type, results });
+  res.json({ domain: d.domain, expected: ip || null, type: d.record_type || 'A' });
 });
 
 // Logs

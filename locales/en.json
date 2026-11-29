@@ -40,7 +40,12 @@
     "no_providers": "No providers configured yet",
     "unavailable": "Unavailable",
     "domains_label": "domains",
-    "interval": "every {n}s"
+    "interval": "every {n}s",
+    "ip_history": "IP History",
+    "no_ip_history": "No IP changes recorded yet",
+    "days": "days",
+    "update_available": "Update available",
+    "current": "current"
   },
   "providers": {
     "add": "Add Provider",
@@ -101,7 +106,12 @@
     "disable": "Disable",
     "proxied": "Proxied (Cloudflare)",
     "proxied_help": "Only for Cloudflare: route traffic through Cloudflare CDN",
-    "dual_record": "Updates both A (IPv4) and AAAA (IPv6) records"
+    "dual_record": "Updates both A (IPv4) and AAAA (IPv6) records",
+    "check_propagation": "Check DNS propagation",
+    "check_ssl": "Check SSL certificate",
+    "tags": "Tags",
+    "tags_help": "web, production, internal (comma separated)",
+    "all_tags": "All tags"
   },
   "notifications": {
     "add": "Add Channel",
@@ -161,7 +171,30 @@
     "language": "Language",
     "audit_log": "Audit Log",
     "action": "Action",
-    "detail": "Detail"
+    "detail": "Detail",
+    "api_tokens": "API Tokens",
+    "api_tokens_desc": "Create tokens for REST API access (scripts, Home Assistant, etc.)",
+    "token_name": "Token name",
+    "create_token": "Create",
+    "token_name_required": "Enter a token name",
+    "token_created": "Token created (copy now — it won't be shown again):",
+    "no_tokens": "No tokens created yet",
+    "never_used": "never used",
+    "delete_token_confirm": "Delete this token?",
+    "backup": "Backup & Restore",
+    "backup_desc": "Export or import your providers, domains, notifications, and settings.",
+    "export": "Export",
+    "import": "Import",
+    "backup_done": "Backup downloaded",
+    "restore_confirm": "Restore from backup? Existing items with the same name will be skipped.",
+    "restore_done": "Restored",
+    "status_page": "Public Status Page",
+    "status_page_desc": "Show a public page at /status with the state of your domains.",
+    "enable_status_page": "Enable public status page",
+    "status_page_title": "Page title",
+    "view_status": "View",
+    "saved": "Settings saved",
+    "update_available": "Update available"
   },
   "status": {
     "ok": "OK",

@@ -862,9 +862,34 @@ function renderDomains(el) {
       btn.disabled = true;
       btn.textContent = '...';
       try {
-        const r = await api(`/domains/${btn.dataset.id}/propagation`);
-        const lines = r.results.map(p => `${p.match ? '✅' : '❌'} ${p.resolver}: ${p.ips?.join(', ') || 'timeout'}`).join('\n');
-        alert(`DNS Propagation — ${r.domain} (${r.type})\nExpected: ${r.expected}\n\n${lines}`);
+        const info = await api(`/domains/${btn.dataset.id}/propagation`);
+        const domain = info.domain;
+        const expected = info.expected;
+        const rtype = info.type || 'A';
+        if (!expected) { toast('No IP recorded yet', 'error'); btn.innerHTML = icon('globe'); btn.disabled = false; return; }
+        const resolvers = [
+          { name: 'Cloudflare', url: `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=${rtype}` },
+          { name: 'Google', url: `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${rtype}` },
+          { name: 'Quad9', url: `https://dns.quad9.net:5053/dns-query?name=${encodeURIComponent(domain)}&type=${rtype}` }
+        ];
+        const dnsType = rtype === 'AAAA' ? 28 : 1;
+        const results = await Promise.allSettled(resolvers.map(async r => {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 8000);
+          try {
+            const res = await fetch(r.url, { headers: { 'Accept': 'application/dns-json' }, signal: ctrl.signal });
+            clearTimeout(timer);
+            if (!res.ok) return { resolver: r.name, ips: [], match: false };
+            const data = await res.json();
+            const ips = (data.Answer || []).filter(a => a.type === dnsType).map(a => a.data);
+            return { resolver: r.name, ips, match: ips.includes(expected) };
+          } catch { clearTimeout(timer); return { resolver: r.name, ips: [], match: false, error: true }; }
+        }));
+        const lines = results.map(r => {
+          const p = r.status === 'fulfilled' ? r.value : { resolver: '?', ips: [], match: false, error: true };
+          return `${p.match ? '✅' : (p.error ? '⏱️' : '❌')} ${p.resolver}: ${p.ips.length ? p.ips.join(', ') : (p.error ? 'timeout' : 'no record')}`;
+        }).join('\n');
+        alert(`DNS Propagation — ${domain} (${rtype})\nExpected: ${expected}\n\n${lines}`);
       } catch (err) { toast(err.message, 'error'); }
       btn.innerHTML = icon('globe');
       btn.disabled = false;

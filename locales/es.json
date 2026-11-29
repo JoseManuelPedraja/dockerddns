@@ -40,7 +40,12 @@
     "no_providers": "No hay proveedores configurados",
     "unavailable": "No disponible",
     "domains_label": "dominios",
-    "interval": "cada {n}s"
+    "interval": "cada {n}s",
+    "ip_history": "Historial de IP",
+    "no_ip_history": "No hay cambios de IP registrados",
+    "days": "días",
+    "update_available": "Actualización disponible",
+    "current": "actual"
   },
   "providers": {
     "add": "Añadir Proveedor",
@@ -101,7 +106,12 @@
     "disable": "Deshabilitar",
     "proxied": "Proxy (Cloudflare)",
     "proxied_help": "Solo para Cloudflare: enruta el tráfico a través de Cloudflare CDN",
-    "dual_record": "Actualiza registros A (IPv4) y AAAA (IPv6) a la vez"
+    "dual_record": "Actualiza registros A (IPv4) y AAAA (IPv6) a la vez",
+    "check_propagation": "Verificar propagación DNS",
+    "check_ssl": "Comprobar certificado SSL",
+    "tags": "Etiquetas",
+    "tags_help": "web, producción, interno (separadas por comas)",
+    "all_tags": "Todas las etiquetas"
   },
   "notifications": {
     "add": "Añadir Canal",
@@ -161,7 +171,30 @@
     "language": "Idioma",
     "audit_log": "Registro de Auditoría",
     "action": "Acción",
-    "detail": "Detalle"
+    "detail": "Detalle",
+    "api_tokens": "Tokens de API",
+    "api_tokens_desc": "Crea tokens para acceso a la API REST (scripts, Home Assistant, etc.)",
+    "token_name": "Nombre del token",
+    "create_token": "Crear",
+    "token_name_required": "Introduce un nombre para el token",
+    "token_created": "Token creado (cópialo ahora — no se mostrará de nuevo):",
+    "no_tokens": "No hay tokens creados",
+    "never_used": "nunca usado",
+    "delete_token_confirm": "¿Eliminar este token?",
+    "backup": "Copia de Seguridad",
+    "backup_desc": "Exporta o importa tus proveedores, dominios, notificaciones y ajustes.",
+    "export": "Exportar",
+    "import": "Importar",
+    "backup_done": "Copia de seguridad descargada",
+    "restore_confirm": "¿Restaurar desde copia de seguridad? Los elementos con el mismo nombre se omitirán.",
+    "restore_done": "Restaurado",
+    "status_page": "Página de Estado Pública",
+    "status_page_desc": "Muestra una página pública en /status con el estado de tus dominios.",
+    "enable_status_page": "Activar página de estado pública",
+    "status_page_title": "Título de la página",
+    "view_status": "Ver",
+    "saved": "Ajustes guardados",
+    "update_available": "Actualización disponible"
   },
   "status": {
     "ok": "OK",

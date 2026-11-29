@@ -64,7 +64,6 @@ services:
       - ddns-data:/app/data
     environment:
       - DDNS_SESSION_SECRET=your-random-secret-here
-      - DDNS_TRUST_PROXY=true  # if behind a reverse proxy
 
 volumes:
   ddns-data:
@@ -72,23 +71,22 @@ volumes:
 
 Open `http://your-ip:3000` and complete the setup wizard.
 
-> For OpenWrt, MariaDB/PostgreSQL, reverse proxy, and advanced deployment, see the **[Wiki](https://github.com/JoseManuelPedraja/dockerddns/wiki/Installation)**.
+> For OpenWrt, MariaDB/PostgreSQL, and advanced deployment, see the **[Wiki](https://github.com/JoseManuelPedraja/dockerddns/wiki/Installation)**.
 
 ---
 
 ## Security Notice
 
-> **DockerDDNS is designed for private/internal network use.** Do not expose the panel directly to the public internet without a reverse proxy with HTTPS.
+> **DockerDDNS is designed for private/internal network use only.** Do not expose the panel to the public internet. It manages DNS provider credentials and should only be accessible from your local network or through a VPN.
 
-Recommended deployment:
+Recommendations:
 
-1. **Always use a reverse proxy** (Nginx, Traefik, Caddy) with TLS termination
-2. **Set `DDNS_SESSION_SECRET`** — a random 32+ character string; without it, sessions reset on every restart
-3. **Set `DDNS_TRUST_PROXY=true`** — enables secure cookies when behind a reverse proxy
+1. **Keep it on your local network** — bind to `127.0.0.1:3000` or a Docker internal network, never on a public interface
+2. **Use a VPN** if you need remote access (WireGuard, Tailscale, etc.)
+3. **Set `DDNS_SESSION_SECRET`** — a random 32+ character string; without it, sessions reset on every restart
 4. **Enable 2FA** — protects against credential stuffing
 5. **Use Docker Secrets** for sensitive values (`DDNS_SESSION_SECRET_FILE`, `DDNS_DB_PASS_FILE`)
 6. **Restrict `/metrics`** — set `DDNS_METRICS_TOKEN` to require `Bearer` auth for Prometheus scraping
-7. **Keep the port internal** — bind to `127.0.0.1:3000` or a Docker network, never `0.0.0.0:3000` on a public server
 
 For full hardening guide, see **[Security](https://github.com/JoseManuelPedraja/dockerddns/wiki/Security)**.
 
@@ -101,7 +99,6 @@ For full hardening guide, see **[Security](https://github.com/JoseManuelPedraja/
 | `DDNS_PORT` | `3000` | HTTP port |
 | `DDNS_DATA_DIR` | `/app/data` | Persistent data directory |
 | `DDNS_SESSION_SECRET` | auto-generated | Session signing key (set this!) |
-| `DDNS_TRUST_PROXY` | `false` | Enable when behind a reverse proxy |
 | `DDNS_DB_TYPE` | `sqlite` | `sqlite`, `mysql`, or `postgres` |
 | `DDNS_DB_HOST` | `localhost` | Database host |
 | `DDNS_DB_PORT` | auto | Database port |
@@ -140,7 +137,6 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 - [Supported Providers](https://github.com/JoseManuelPedraja/dockerddns/wiki/Providers) — All 30 providers with auth details
 - [Installation](https://github.com/JoseManuelPedraja/dockerddns/wiki/Installation) — Docker, Compose, OpenWrt
 - [Configuration](https://github.com/JoseManuelPedraja/dockerddns/wiki/Configuration) — Environment variables & databases
-- [Reverse Proxy](https://github.com/JoseManuelPedraja/dockerddns/wiki/Reverse-Proxy) — Nginx, Traefik, Caddy, Cloudflare Tunnel
 - [Security](https://github.com/JoseManuelPedraja/dockerddns/wiki/Security) — Auth, 2FA, encryption, API tokens, hardening
 - [Notifications](https://github.com/JoseManuelPedraja/dockerddns/wiki/Notifications) — 9 notification channels
 - [API & Integrations](https://github.com/JoseManuelPedraja/dockerddns/wiki/API-&-Integrations) — REST API, Prometheus, Home Assistant

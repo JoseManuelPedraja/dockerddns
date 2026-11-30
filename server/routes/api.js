@@ -189,10 +189,15 @@ router.put('/domains/:id', async (req, res) => {
   if (!p) return res.status(403).json({ error: 'Forbidden' });
   const updates = {};
   if (req.body.enabled !== undefined) updates.enabled = req.body.enabled;
+  if (req.body.domain) updates.domain = req.body.domain.toLowerCase().trim();
   if (req.body.record_type) updates.record_type = req.body.record_type;
   if (req.body.proxied !== undefined) updates.proxied = req.body.proxied;
   if (req.body.ttl) updates.ttl = req.body.ttl;
   if (req.body.tags !== undefined) updates.tags = req.body.tags;
+  if (req.body.provider_id) {
+    const np = await db('providers').where({ id: req.body.provider_id, user_id: req.session.userId }).first();
+    if (np) updates.provider_id = req.body.provider_id;
+  }
   await db('domains').where({ id: req.params.id }).update(updates);
   res.json({ success: true });
 });
@@ -220,12 +225,35 @@ router.post('/domains/:id/update', async (req, res) => {
   }
 });
 
-// DNS propagation info (DoH queries done client-side)
-router.get('/domains/:id/propagation', async (req, res) => {
+// DNS propagation check (server-side DoH queries)
+router.get('/domains/:id/check-propagation', async (req, res) => {
   const d = await db('domains').where({ id: req.params.id }).first();
   if (!d) return res.status(404).json({ error: 'Domain not found' });
-  const ip = d.record_type === 'AAAA' ? d.current_ipv6 : d.current_ip;
-  res.json({ domain: d.domain, expected: ip || null, type: d.record_type || 'A' });
+  const rtype = (d.record_type === 'A+AAAA' ? 'A' : d.record_type) || 'A';
+  const expected = rtype === 'AAAA' ? d.current_ipv6 : d.current_ip;
+
+  const resolvers = [
+    { name: 'Cloudflare', url: `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(d.domain)}&type=${rtype}` },
+    { name: 'Google', url: `https://dns.google/resolve?name=${encodeURIComponent(d.domain)}&type=${rtype}` },
+    { name: 'Quad9', url: `https://dns.quad9.net:5053/dns-query?name=${encodeURIComponent(d.domain)}&type=${rtype}` }
+  ];
+  const dnsType = rtype === 'AAAA' ? 28 : 1;
+
+  const results = await Promise.allSettled(resolvers.map(async r => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const resp = await fetch(r.url, { headers: { Accept: 'application/dns-json' }, signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return { resolver: r.name, ips: [], error: false };
+      const data = await resp.json();
+      const ips = (data.Answer || []).filter(a => a.type === dnsType).map(a => a.data);
+      return { resolver: r.name, ips, match: ips.includes(expected) };
+    } catch { clearTimeout(timer); return { resolver: r.name, ips: [], error: true }; }
+  }));
+
+  const checks = results.map(r => r.status === 'fulfilled' ? r.value : { resolver: '?', ips: [], error: true });
+  res.json({ domain: d.domain, expected: expected || null, type: rtype, results: checks });
 });
 
 // Logs

@@ -373,3 +373,50 @@ tr:hover td { background: var(--bg-input); }
 /* Loading */
 .loading { display: flex; align-items: center; justify-content: center; padding: 40px; }
 .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+/* DNS Propagation Modal */
+.propagation-header { text-align: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.propagation-domain { font-size: 18px; font-weight: 700; font-family: var(--mono); margin-bottom: 6px; }
+.propagation-meta { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.propagation-meta code { font-size: 13px; background: var(--bg-input); padding: 2px 8px; border-radius: 4px; }
+.propagation-results { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.propagation-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  border-radius: var(--radius); background: var(--bg-input); border: 1px solid var(--border);
+}
+.propagation-row.match { border-color: var(--success); background: var(--success-light); }
+.propagation-row.mismatch { border-color: var(--danger); background: var(--danger-light); }
+.propagation-row.timeout { border-color: var(--warning); background: var(--warning-light); }
+.propagation-icon { font-size: 18px; flex-shrink: 0; }
+.propagation-resolver { font-weight: 600; min-width: 90px; }
+.propagation-ips { flex: 1; font-family: var(--mono); font-size: 12px; }
+.propagation-ips code { background: var(--bg-card); padding: 1px 6px; border-radius: 3px; }
+.propagation-status { margin-left: auto; }
+.propagation-summary {
+  text-align: center; padding: 10px; border-radius: var(--radius); font-weight: 600; font-size: 13px;
+}
+.propagation-ok { background: var(--success-light); color: var(--success); }
+.propagation-warn { background: var(--warning-light); color: var(--warning); }
+
+/* SSL Check Modal */
+.ssl-result { text-align: center; padding: 20px; }
+.ssl-icon { font-size: 48px; margin-bottom: 8px; }
+.ssl-subject { font-family: var(--mono); font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.ssl-days { font-size: 24px; font-weight: 700; margin-bottom: 16px; }
+.ssl-ok .ssl-days { color: var(--success); }
+.ssl-warning .ssl-days { color: var(--warning); }
+.ssl-expired .ssl-days { color: var(--danger); }
+.ssl-error .ssl-detail { color: var(--danger); font-size: 14px; margin-top: 8px; }
+.ssl-details-grid { text-align: left; max-width: 360px; margin: 0 auto; }
+.ssl-detail-row {
+  display: flex; justify-content: space-between; padding: 6px 0;
+  border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.ssl-detail-row:last-child { border-bottom: none; }
+.ssl-label { font-weight: 600; color: var(--text-muted); }
+
+/* Colored Tags */
+.tag-badge {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 10px;
+  font-size: 10px; font-weight: 600; margin-right: 3px; letter-spacing: 0.3px;
+}

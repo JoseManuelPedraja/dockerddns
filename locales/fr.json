@@ -113,7 +113,9 @@
     "check_ssl": "Vérifier le certificat SSL",
     "tags": "Étiquettes",
     "tags_help": "web, production, interne (séparées par des virgules)",
-    "all_tags": "Toutes les étiquettes"
+    "all_tags": "Toutes les étiquettes",
+    "edit_domain": "Modifier le domaine",
+    "saved": "Domaine enregistré"
   },
   "notifications": {
     "add": "Ajouter un canal",

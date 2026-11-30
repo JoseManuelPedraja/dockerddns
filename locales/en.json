@@ -113,7 +113,9 @@
     "check_ssl": "Check SSL certificate",
     "tags": "Tags",
     "tags_help": "web, production, internal (comma separated)",
-    "all_tags": "All tags"
+    "all_tags": "All tags",
+    "edit_domain": "Edit Domain",
+    "saved": "Domain saved"
   },
   "notifications": {
     "add": "Add Channel",

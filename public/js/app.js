@@ -216,6 +216,29 @@ function providerBadge(type) {
   return `<span class="badge badge-provider" style="background:${color}20;color:${color}"><img src="/img/providers/${type}.${logoExt}" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">${type}</span>`;
 }
 
+// === Tag Colors ===
+const TAG_COLORS = [
+  { bg: '#dbeafe', color: '#2563eb' },
+  { bg: '#dcfce7', color: '#16a34a' },
+  { bg: '#fef3c7', color: '#d97706' },
+  { bg: '#fee2e2', color: '#dc2626' },
+  { bg: '#ede9fe', color: '#7c3aed' },
+  { bg: '#fce7f3', color: '#db2777' },
+  { bg: '#ccfbf1', color: '#0d9488' },
+  { bg: '#ffedd5', color: '#ea580c' },
+  { bg: '#e0e7ff', color: '#4f46e5' },
+  { bg: '#f0fdf4', color: '#15803d' },
+];
+function tagColorIndex(tag) {
+  let hash = 0;
+  for (let i = 0; i < tag.length; i++) hash = ((hash << 5) - hash + tag.charCodeAt(i)) | 0;
+  return Math.abs(hash) % TAG_COLORS.length;
+}
+function tagStyle(tag) {
+  const c = TAG_COLORS[tagColorIndex(tag)];
+  return `background:${c.bg};color:${c.color}`;
+}
+
 // === Pages ===
 function renderSetup() {
   $('#app').innerHTML = `<div class="login-wrap">
@@ -812,7 +835,7 @@ function renderDomains(el) {
             const domTags = (d.tags || '').split(',').map(t => t.trim()).filter(Boolean);
             const isWild = d.domain.startsWith('*.');
             return `<tr>
-              <td><strong>${d.domain}</strong>${isWild ? ' <span class="badge" style="font-size:10px;padding:1px 6px;background:#a855f722;color:#a855f7">wildcard</span>' : ''}${domTags.length ? `<div style="margin-top:2px">${domTags.map(tag => `<span class="badge" style="font-size:10px;padding:1px 6px;background:var(--primary-light);color:var(--primary);margin-right:3px">${tag}</span>`).join('')}</div>` : ''}</td>
+              <td><strong>${d.domain}</strong>${isWild ? ' <span class="badge" style="font-size:10px;padding:1px 6px;background:#a855f722;color:#a855f7">wildcard</span>' : ''}${domTags.length ? `<div style="margin-top:2px">${domTags.map(tag => `<span class="tag-badge" style="${tagStyle(tag)}">${tag}</span>`).join('')}</div>` : ''}</td>
               <td>${isDual ? '<span class="badge" style="background:#7c3aed20;color:#7c3aed">A+AAAA</span>' : d.record_type}</td>
               <td>${prov ? providerBadge(prov.type) : '-'}</td>
               <td>${ipDisplay}</td>
@@ -820,6 +843,7 @@ function renderDomains(el) {
               <td style="font-size:12px;color:var(--text-muted)">${timeAgo(d.last_updated)}</td>
               <td>
                 <button class="btn btn-sm domain-update" data-id="${d.id}" title="${t('domains.force_update')}">${icon('refresh')}</button>
+                <button class="btn btn-sm domain-edit" data-id="${d.id}" title="${t('common.edit')}">${icon('edit')}</button>
                 <button class="btn btn-sm domain-propagation" data-id="${d.id}" title="${t('domains.check_propagation') || 'Check DNS propagation'}">${icon('globe')}</button>
                 <button class="btn btn-sm domain-ssl" data-id="${d.id}" title="${t('domains.check_ssl') || 'Check SSL certificate'}">${icon('lock')}</button>
                 <label class="toggle" title="${d.enabled ? t('domains.disable') : t('domains.enable')}">
@@ -833,7 +857,7 @@ function renderDomains(el) {
       </tbody>
     </table></div></div>`;
 
-  $('#add-domain').onclick = () => showDomainModal();
+  $('#add-domain').onclick = () => showDomainModal(null);
   if ($('#import-domains-btn')) {
     $('#import-domains-btn').onclick = () => {
       const provs = state.providers.filter(p => state.providerTypes.find(t => t.type === p.type)?.canImport);
@@ -879,39 +903,37 @@ function renderDomains(el) {
       btn.disabled = false;
     };
   });
+  el.querySelectorAll('.domain-edit').forEach(btn => {
+    btn.onclick = () => {
+      const dom = state.domains.find(d => d.id == btn.dataset.id);
+      if (dom) showDomainModal(dom);
+    };
+  });
   el.querySelectorAll('.domain-propagation').forEach(btn => {
     btn.onclick = async () => {
       btn.disabled = true;
       btn.textContent = '...';
       try {
-        const info = await api(`/domains/${btn.dataset.id}/propagation`);
-        const domain = info.domain;
-        const expected = info.expected;
-        const rtype = info.type || 'A';
-        if (!expected) { toast('No IP recorded yet', 'error'); btn.innerHTML = icon('globe'); btn.disabled = false; return; }
-        const resolvers = [
-          { name: 'Cloudflare', url: `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=${rtype}` },
-          { name: 'Google', url: `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${rtype}` },
-          { name: 'Quad9', url: `https://dns.quad9.net:5053/dns-query?name=${encodeURIComponent(domain)}&type=${rtype}` }
-        ];
-        const dnsType = rtype === 'AAAA' ? 28 : 1;
-        const results = await Promise.allSettled(resolvers.map(async r => {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 8000);
-          try {
-            const res = await fetch(r.url, { headers: { 'Accept': 'application/dns-json' }, signal: ctrl.signal });
-            clearTimeout(timer);
-            if (!res.ok) return { resolver: r.name, ips: [], match: false };
-            const data = await res.json();
-            const ips = (data.Answer || []).filter(a => a.type === dnsType).map(a => a.data);
-            return { resolver: r.name, ips, match: ips.includes(expected) };
-          } catch { clearTimeout(timer); return { resolver: r.name, ips: [], match: false, error: true }; }
-        }));
-        const lines = results.map(r => {
-          const p = r.status === 'fulfilled' ? r.value : { resolver: '?', ips: [], match: false, error: true };
-          return `${p.match ? '✅' : (p.error ? '⏱️' : '❌')} ${p.resolver}: ${p.ips.length ? p.ips.join(', ') : (p.error ? 'timeout' : 'no record')}`;
-        }).join('\n');
-        alert(`DNS Propagation — ${domain} (${rtype})\nExpected: ${expected}\n\n${lines}`);
+        const info = await api(`/domains/${btn.dataset.id}/check-propagation`);
+        if (!info.expected) { toast('No IP recorded yet', 'error'); btn.innerHTML = icon('globe'); btn.disabled = false; return; }
+        const allMatch = info.results.every(r => r.match);
+        const bodyHtml = `
+          <div class="propagation-header">
+            <div class="propagation-domain">${info.domain}</div>
+            <div class="propagation-meta"><span class="badge badge-ok">${info.type}</span> <code>${info.expected}</code></div>
+          </div>
+          <div class="propagation-results">
+            ${info.results.map(r => `<div class="propagation-row ${r.match ? 'match' : (r.error ? 'timeout' : 'mismatch')}">
+              <span class="propagation-icon">${r.match ? '✅' : (r.error ? '⏳' : '❌')}</span>
+              <span class="propagation-resolver">${r.resolver}</span>
+              <span class="propagation-ips">${r.ips.length ? r.ips.map(ip => `<code>${ip}</code>`).join(' ') : (r.error ? '<span class="text-muted">timeout</span>' : '<span class="text-muted">no record</span>')}</span>
+              <span class="propagation-status badge ${r.match ? 'badge-ok' : (r.error ? 'badge-pending' : 'badge-error')}">${r.match ? 'OK' : (r.error ? 'timeout' : 'mismatch')}</span>
+            </div>`).join('')}
+          </div>
+          <div class="propagation-summary ${allMatch ? 'propagation-ok' : 'propagation-warn'}">
+            ${allMatch ? '✅ DNS fully propagated' : '⚠️ DNS not fully propagated yet'}
+          </div>`;
+        showModal(`${icon('globe', 18)} ${t('domains.check_propagation')}`, bodyHtml, `<button class="btn" onclick="window.__closeModal()">${t('common.close')}</button>`, { wide: true });
       } catch (err) { toast(err.message, 'error'); }
       btn.innerHTML = icon('globe');
       btn.disabled = false;
@@ -923,12 +945,29 @@ function renderDomains(el) {
       btn.textContent = '...';
       try {
         const r = await api(`/domains/${btn.dataset.id}/ssl`);
+        let bodyHtml;
         if (r.error) {
-          alert(`SSL Check — ${r.subject}\n\n❌ ${r.error}`);
+          bodyHtml = `<div class="ssl-result ssl-error">
+            <div class="ssl-icon">❌</div>
+            <div class="ssl-subject">${r.subject}</div>
+            <div class="ssl-detail">${r.error}</div>
+          </div>`;
         } else {
-          const icon = r.expired ? '🔴' : r.warning ? '🟡' : '🟢';
-          alert(`SSL Certificate — ${r.subject}\n\n${icon} ${r.expired ? 'EXPIRED' : r.daysLeft + ' days left'}\nIssuer: ${r.issuer}\nValid: ${r.validFrom?.slice(0,10)} → ${r.validTo?.slice(0,10)}`);
+          const cls = r.expired ? 'ssl-expired' : r.warning ? 'ssl-warning' : 'ssl-ok';
+          const statusIcon = r.expired ? '🔴' : r.warning ? '🟡' : '🟢';
+          bodyHtml = `<div class="ssl-result ${cls}">
+            <div class="ssl-icon">${statusIcon}</div>
+            <div class="ssl-subject">${r.subject}</div>
+            <div class="ssl-days">${r.expired ? 'EXPIRED' : r.daysLeft + ' days left'}</div>
+            <div class="ssl-details-grid">
+              <div class="ssl-detail-row"><span class="ssl-label">Issuer</span><span>${r.issuer}</span></div>
+              <div class="ssl-detail-row"><span class="ssl-label">Valid from</span><span>${r.validFrom?.slice(0,10)}</span></div>
+              <div class="ssl-detail-row"><span class="ssl-label">Valid to</span><span>${r.validTo?.slice(0,10)}</span></div>
+              ${r.altNames?.length ? `<div class="ssl-detail-row"><span class="ssl-label">SANs</span><span>${r.altNames.slice(0,5).join(', ')}${r.altNames.length > 5 ? ` +${r.altNames.length-5}` : ''}</span></div>` : ''}
+            </div>
+          </div>`;
         }
+        showModal(`${icon('lock', 18)} ${t('domains.check_ssl')}`, bodyHtml, `<button class="btn" onclick="window.__closeModal()">${t('common.close')}</button>`);
       } catch (err) { toast(err.message, 'error'); }
       btn.innerHTML = icon('lock');
       btn.disabled = false;
@@ -954,27 +993,34 @@ function renderDomains(el) {
   });
 }
 
-function showDomainModal() {
+function showDomainModal(editing = null) {
   if (!state.providers.length) return toast(t('domains.add_provider_first'), 'error');
+  const isEdit = !!editing;
   const html = `
     <div class="form-group"><label class="form-label">${t('domains.provider')}</label>
       <select class="form-select" id="dom-provider">
-        ${state.providers.map(p => `<option value="${p.id}">${p.name} (${p.type})</option>`).join('')}
+        ${state.providers.map(p => `<option value="${p.id}" ${editing?.provider_id === p.id ? 'selected' : ''}>${p.name} (${p.type})</option>`).join('')}
       </select></div>
     <div class="form-group"><label class="form-label">${t('domains.domain')}</label>
-      <input class="form-input" id="dom-domain" placeholder="sub.example.com or *.example.com"></div>
+      <input class="form-input" id="dom-domain" placeholder="sub.example.com or *.example.com" value="${editing?.domain || ''}"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">${t('domains.record_type')}</label>
-        <select class="form-select" id="dom-type"><option value="A+AAAA">A+AAAA (IPv4+IPv6)</option><option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option></select></div>
+        <select class="form-select" id="dom-type">
+          <option value="A+AAAA" ${editing?.record_type === 'A+AAAA' ? 'selected' : ''}>A+AAAA (IPv4+IPv6)</option>
+          <option value="A" ${editing?.record_type === 'A' ? 'selected' : ''}>A (IPv4)</option>
+          <option value="AAAA" ${editing?.record_type === 'AAAA' ? 'selected' : ''}>AAAA (IPv6)</option>
+        </select></div>
       <div class="form-group"><label class="form-label">TTL</label>
-        <input class="form-input" id="dom-ttl" type="number" value="1" min="1"></div>
+        <input class="form-input" id="dom-ttl" type="number" value="${editing?.ttl || 1}" min="1"></div>
     </div>
     <div class="form-group"><label class="form-label">${t('domains.tags') || 'Tags'}</label>
-      <input class="form-input" id="dom-tags" placeholder="${t('domains.tags_help') || 'web, production, internal (comma separated)'}"></div>
-    <div class="form-group" id="dom-proxied-wrap" style="display:none"><label class="form-check"><input type="checkbox" id="dom-proxied"> ${t('domains.proxied')}</label>
+      <input class="form-input" id="dom-tags" placeholder="${t('domains.tags_help') || 'web, production, internal (comma separated)'}" value="${editing?.tags || ''}">
+      <div id="dom-tags-preview" style="margin-top:6px"></div></div>
+    <div class="form-group" id="dom-proxied-wrap" style="display:none"><label class="form-check"><input type="checkbox" id="dom-proxied" ${editing?.proxied ? 'checked' : ''}> ${t('domains.proxied')}</label>
       <div class="form-help">${t('domains.proxied_help')}</div></div>`;
 
-  const modal = showModal(t('domains.add_domain'), html,
+  const title = isEdit ? t('domains.edit_domain') : t('domains.add_domain');
+  const modal = showModal(title, html,
     `<button class="btn" onclick="window.__closeModal()">${t('common.cancel')}</button>
      <button class="btn btn-primary" id="dom-save">${t('common.save')}</button>`);
 
@@ -984,22 +1030,35 @@ function showDomainModal() {
     const wrap = modal.querySelector('#dom-proxied-wrap');
     if (wrap) wrap.style.display = prov?.type === 'cloudflare' ? '' : 'none';
   };
+  const updateTagsPreview = () => {
+    const tags = (modal.querySelector('#dom-tags')?.value || '').split(',').map(t => t.trim()).filter(Boolean);
+    const el = modal.querySelector('#dom-tags-preview');
+    if (el) el.innerHTML = tags.map(tag => `<span class="tag-badge" style="${tagStyle(tag)}">${tag}</span>`).join('');
+  };
   updateProxiedVisibility();
+  updateTagsPreview();
   modal.querySelector('#dom-provider').onchange = updateProxiedVisibility;
+  modal.querySelector('#dom-tags').addEventListener('input', updateTagsPreview);
 
   modal.querySelector('#dom-save').onclick = async () => {
     const domain = modal.querySelector('#dom-domain').value.trim();
     if (!domain) return toast(t('domains.domain_required'), 'error');
+    const body = {
+      provider_id: parseInt(modal.querySelector('#dom-provider').value),
+      domain,
+      record_type: modal.querySelector('#dom-type').value,
+      ttl: parseInt(modal.querySelector('#dom-ttl').value) || 1,
+      proxied: modal.querySelector('#dom-proxied').checked,
+      tags: (modal.querySelector('#dom-tags')?.value || '').trim()
+    };
     try {
-      await api('/domains', { method: 'POST', body: {
-        provider_id: parseInt(modal.querySelector('#dom-provider').value),
-        domain,
-        record_type: modal.querySelector('#dom-type').value,
-        ttl: parseInt(modal.querySelector('#dom-ttl').value) || 1,
-        proxied: modal.querySelector('#dom-proxied').checked,
-        tags: (modal.querySelector('#dom-tags')?.value || '').trim()
-      }});
-      toast(t('domains.created'), 'success');
+      if (isEdit) {
+        await api(`/domains/${editing.id}`, { method: 'PUT', body });
+        toast(t('domains.saved'), 'success');
+      } else {
+        await api('/domains', { method: 'POST', body });
+        toast(t('domains.created'), 'success');
+      }
       closeModal(); await loadAppData(); renderDomains($('#page-content'));
     } catch (err) { toast(err.message, 'error'); }
   };

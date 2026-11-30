@@ -106,11 +106,17 @@ const PROVIDER_META = {
   custom:      { icon: '🔧',  logo: '/img/providers/custom.svg',      color: '#6b7280', desc: 'Any URL-based update provider' }
 };
 
+const IMPORTABLE_PROVIDERS = new Set([
+  'cloudflare', 'desec', 'godaddy', 'digitalocean', 'hetzner', 'porkbun',
+  'gandi', 'transip', 'powerdns', 'scaleway', 'ns1', 'luadns',
+  'route53', 'gcloud', 'netcup'
+]);
+
 export function listProviderTypes() {
   return Object.entries(PROVIDERS).map(([key, Cls]) => {
     const inst = new Cls({});
     const meta = PROVIDER_META[key] || {};
-    return { type: key, label: inst.label, fields: inst.fields, icon: meta.icon, logo: meta.logo, color: meta.color, desc: meta.desc };
+    return { type: key, label: inst.label, fields: inst.fields, icon: meta.icon, logo: meta.logo, color: meta.color, desc: meta.desc, canImport: IMPORTABLE_PROVIDERS.has(key) };
   });
 }
 

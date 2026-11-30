@@ -535,19 +535,21 @@ async function loadRecentLogs() {
 
 // === Providers ===
 function renderProviders(el) {
-  const configuredTypes = new Set(state.providers.map(p => p.type));
+  const typeCounts = {};
+  state.providers.forEach(p => { typeCounts[p.type] = (typeCounts[p.type] || 0) + 1; });
   el.innerHTML = `
     <div class="provider-catalog">
       <h3 style="margin-bottom:12px">${t('providers.available')}</h3>
       <div class="provider-grid">
         ${state.providerTypes.map(pt => {
-          const configured = configuredTypes.has(pt.type);
-          return `<div class="provider-type-card ${configured ? 'configured' : ''}" data-type="${pt.type}">
+          const count = typeCounts[pt.type] || 0;
+          return `<div class="provider-type-card ${count ? 'configured' : ''}" data-type="${pt.type}">
+            ${count ? `<span class="provider-count-badge">${count}</span>` : ''}
             <div class="provider-type-icon">${pt.logo ? `<img src="${pt.logo}" alt="${pt.label}" style="width:48px;height:48px">` : `<span style="color:${pt.color || '#6b7280'}">${pt.icon || icon('providers', 24)}</span>`}</div>
             <div class="provider-type-name">${pt.label}</div>
             <div class="provider-type-desc">${pt.desc || ''}</div>
-            <button class="btn btn-sm ${configured ? '' : 'btn-primary'} provider-quick-add" data-type="${pt.type}">
-              ${configured ? '✓ ' + t('providers.configured') : '+ ' + t('providers.configure')}
+            <button class="btn btn-sm btn-primary provider-quick-add" data-type="${pt.type}">
+              + ${t('providers.configure')}
             </button>
           </div>`;
         }).join('')}
@@ -567,6 +569,7 @@ function renderProviders(el) {
       <tbody id="providers-tbody">
         ${state.providers.map(p => {
             const doms = state.domains.filter(d => d.provider_id === p.id);
+            const ptMeta = state.providerTypes.find(t => t.type === p.type);
             return `<tr>
               <td><strong>${p.name}</strong></td>
               <td>${providerBadge(p.type)}</td>
@@ -576,7 +579,7 @@ function renderProviders(el) {
               <td>
                 <button class="btn btn-sm provider-update" data-id="${p.id}" title="${t('providers.force_update')}">${icon('refresh')}</button>
                 <button class="btn btn-sm provider-edit" data-id="${p.id}" title="${t('providers.edit')}">${icon('edit')}</button>
-                <button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${p.type}" title="${t('providers.import')}">📥</button>
+                ${ptMeta?.canImport ? `<button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${p.type}" title="${t('providers.import')}">📥</button>` : ''}
                 <button class="btn btn-sm btn-danger provider-delete" data-id="${p.id}" data-name="${p.name}" title="${t('providers.delete')}">${icon('trash')}</button>
               </td>
             </tr>`;
@@ -787,7 +790,7 @@ function renderDomains(el) {
         </select>` : ''}
       </div>
       <div style="display:flex;gap:8px">
-        ${state.providers.length ? `<button class="btn" id="import-domains-btn">${icon('download')} ${t('providers.import_domains')}</button>` : ''}
+        ${state.providers.some(p => state.providerTypes.find(t => t.type === p.type)?.canImport) ? `<button class="btn" id="import-domains-btn">${icon('download')} ${t('providers.import_domains')}</button>` : ''}
         <button class="btn btn-primary" id="add-domain">+ ${t('domains.add')}</button>
       </div>
     </div>
@@ -832,8 +835,8 @@ function renderDomains(el) {
   $('#add-domain').onclick = () => showDomainModal();
   if ($('#import-domains-btn')) {
     $('#import-domains-btn').onclick = () => {
-      const provs = state.providers;
-      if (!provs.length) return toast(t('domains.add_provider_first'), 'error');
+      const provs = state.providers.filter(p => state.providerTypes.find(t => t.type === p.type)?.canImport);
+      if (!provs.length) return toast(t('providers.no_domains_found'), 'error');
       if (provs.length === 1) return importDomains(provs[0].id, provs[0].type);
       let html = `<p style="margin-bottom:12px">${t('providers.select_provider')}</p>`;
       html += provs.map(p => `<button class="btn" style="display:flex;align-items:center;gap:8px;width:100%;margin-bottom:8px;justify-content:flex-start" data-pid="${p.id}" data-ptype="${p.type}">

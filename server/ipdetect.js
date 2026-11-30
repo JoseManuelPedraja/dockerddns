@@ -1,6 +1,5 @@
 import fetch from 'node-fetch';
 import dns from 'dns';
-import http from 'http';
 import https from 'https';
 import { config } from './config.js';
 
@@ -25,14 +24,12 @@ const PROVIDERS = {
   ifconfig: {
     v4: 'https://ifconfig.me/ip',
     v6: 'https://ifconfig.me/ip',
-    parse: body => body.trim(),
-    forceFamily: true
+    parse: body => body.trim()
   },
   seeip: {
     v4: 'https://api.seeip.org',
     v6: 'https://api.seeip.org',
-    parse: body => body.trim(),
-    forceFamily: true
+    parse: body => body.trim()
   }
 };
 
@@ -43,12 +40,12 @@ const ipv6Agent = new https.Agent({
   lookup: (hostname, opts, cb) => dns.lookup(hostname, { ...opts, family: 6 }, cb)
 });
 
-async function fetchWithTimeout(url, timeoutMs, forceFamily = null) {
+async function fetchWithFamily(url, timeoutMs, family) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const opts = { signal: controller.signal, headers: { 'User-Agent': 'DDNS-Panel/1.0' } };
-  if (forceFamily === 'v4') opts.agent = ipv4Agent;
-  else if (forceFamily === 'v6') opts.agent = ipv6Agent;
+  if (family === 'v4') opts.agent = ipv4Agent;
+  else if (family === 'v6') opts.agent = ipv6Agent;
   try {
     const res = await fetch(url, opts);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -63,8 +60,7 @@ export async function detectIP(providerName = 'cloudflare', family = 'v4') {
   if (!provider) throw new Error(`Unknown IP provider: ${providerName}`);
   const url = provider[family];
   if (!url) throw new Error(`Provider ${providerName} does not support ${family}`);
-  const forceFamily = provider.forceFamily ? family : null;
-  const body = await fetchWithTimeout(url, TIMEOUT, forceFamily);
+  const body = await fetchWithFamily(url, TIMEOUT, family);
   const ip = provider.parse(body);
   if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
   if (family === 'v6' && !ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv4 for v6 request`);

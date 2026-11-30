@@ -1,4 +1,7 @@
 import fetch from 'node-fetch';
+import dns from 'dns';
+import http from 'http';
+import https from 'https';
 import { config } from './config.js';
 
 const TIMEOUT = config.detectionTimeout;
@@ -22,20 +25,28 @@ const PROVIDERS = {
   ifconfig: {
     v4: 'https://ifconfig.me/ip',
     v6: 'https://ifconfig.me/ip',
-    parse: body => body.trim()
+    parse: body => body.trim(),
+    forceFamily: true
   },
   seeip: {
-    v4: 'https://ip4.seeip.org',
-    v6: 'https://ip6.seeip.org',
-    parse: body => body.trim()
+    v4: 'https://api.seeip.org',
+    v6: 'https://api.seeip.org',
+    parse: body => body.trim(),
+    forceFamily: true
   }
 };
 
-async function fetchWithTimeout(url, timeoutMs) {
+const ipv4Agent = new https.Agent({ family: 4 });
+const ipv6Agent = new https.Agent({ family: 6 });
+
+async function fetchWithTimeout(url, timeoutMs, forceFamily = null) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const opts = { signal: controller.signal, headers: { 'User-Agent': 'DDNS-Panel/1.0' } };
+  if (forceFamily === 'v4') opts.agent = ipv4Agent;
+  else if (forceFamily === 'v6') opts.agent = ipv6Agent;
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'DDNS-Panel/1.0' } });
+    const res = await fetch(url, opts);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.text();
   } finally {
@@ -48,7 +59,8 @@ export async function detectIP(providerName = 'cloudflare', family = 'v4') {
   if (!provider) throw new Error(`Unknown IP provider: ${providerName}`);
   const url = provider[family];
   if (!url) throw new Error(`Provider ${providerName} does not support ${family}`);
-  const body = await fetchWithTimeout(url, TIMEOUT);
+  const forceFamily = provider.forceFamily ? family : null;
+  const body = await fetchWithTimeout(url, TIMEOUT, forceFamily);
   const ip = provider.parse(body);
   if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
   return ip;

@@ -202,6 +202,7 @@
     "ip_detection_desc": "Choose the provider used to detect your public IP address for all DDNS updates.",
     "ip_provider": "IP Provider",
     "ip_test": "Test",
+    "ip_failed_fallback": "failed, used fallback",
     "saved": "Settings saved",
     "update_available": "Update available"
   },

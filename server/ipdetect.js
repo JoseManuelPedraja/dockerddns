@@ -36,8 +36,12 @@ const PROVIDERS = {
   }
 };
 
-const ipv4Agent = new https.Agent({ family: 4 });
-const ipv6Agent = new https.Agent({ family: 6 });
+const ipv4Agent = new https.Agent({
+  lookup: (hostname, opts, cb) => dns.lookup(hostname, { ...opts, family: 4 }, cb)
+});
+const ipv6Agent = new https.Agent({
+  lookup: (hostname, opts, cb) => dns.lookup(hostname, { ...opts, family: 6 }, cb)
+});
 
 async function fetchWithTimeout(url, timeoutMs, forceFamily = null) {
   const controller = new AbortController();
@@ -72,7 +76,7 @@ export async function detectIPWithFallback(providerName = 'cloudflare', family =
   const order = [providerName, ...Object.keys(PROVIDERS).filter(p => p !== providerName)];
   for (const name of order) {
     try {
-      return { ip: await detectIP(name, family), provider: name };
+      return { ip: await detectIP(name, family), provider: name, fallback: name !== providerName };
     } catch { /* try next */ }
   }
   throw new Error('All IP detection providers failed');

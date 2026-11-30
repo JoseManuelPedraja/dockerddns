@@ -1384,7 +1384,8 @@ function renderSettings(el) {
     el.innerHTML = '<span class="spin">' + icon('refresh') + '</span>';
     try {
       const r = await api(`/ip/detect/v4?provider=${prov}`);
-      el.innerHTML = `<code style="font-size:13px;background:var(--bg-input);padding:4px 8px;border-radius:4px">${r.ip}</code> <span style="font-size:12px;color:var(--text-muted)">via ${r.provider}</span>`;
+      const fallbackWarn = r.fallback ? ` <span style="font-size:11px;color:var(--warning)">⚠ ${esc(prov)} ${t('settings.ip_failed_fallback')}</span>` : '';
+      el.innerHTML = `<code style="font-size:13px;background:var(--bg-input);padding:4px 8px;border-radius:4px">${esc(r.ip)}</code> <span style="font-size:12px;color:var(--text-muted)">via ${esc(r.provider)}</span>${fallbackWarn}`;
     } catch (err) { el.innerHTML = `<span style="color:var(--danger);font-size:12px">${err.message}</span>`; }
   };
   $('#status-page-save').onclick = async () => {

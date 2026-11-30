@@ -202,6 +202,7 @@
     "ip_detection_desc": "Elige el proveedor para detectar tu IP pública en todas las actualizaciones DDNS.",
     "ip_provider": "Proveedor de IP",
     "ip_test": "Probar",
+    "ip_failed_fallback": "falló, se usó respaldo",
     "saved": "Ajustes guardados",
     "update_available": "Actualización disponible"
   },

@@ -74,5 +74,11 @@ export class GCloudDNSProvider extends DDNSProvider {
     return { changed: true, ip, old_ip: oldRecord?.rrdatas?.[0] };
   }
 
-  async listDomains() { return []; }
+  async listDomains() {
+    const zone = (this.config.managed_zone || '').trim();
+    const data = await this.api(`/managedZones/${zone}/rrsets`);
+    return (data.rrsets || [])
+      .filter(r => r.type === 'A' || r.type === 'AAAA')
+      .map(r => ({ domain: r.name.replace(/\.$/, ''), record_type: r.type, current_ip: r.rrdatas?.[0] }));
+  }
 }

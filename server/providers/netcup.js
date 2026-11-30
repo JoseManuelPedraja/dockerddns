@@ -51,5 +51,19 @@ export class NetcupProvider extends DDNSProvider {
     return { changed: true, ip, old_ip: existing?.destination };
   }
 
-  async listDomains() { return []; }
+  async listDomains() {
+    const loginData = await this.api('login');
+    const sessionId = loginData.responsedata.apisessionid;
+    try {
+      const data = await this.api('infoDnsZone', { apisessionid: sessionId });
+      const zone = data.responsedata?.name;
+      if (!zone) return [];
+      const records = await this.api('infoDnsRecords', { domainname: zone, apisessionid: sessionId });
+      return (records.responsedata?.dnsrecords || [])
+        .filter(r => r.type === 'A' || r.type === 'AAAA')
+        .map(r => ({ domain: r.hostname === '@' ? zone : `${r.hostname}.${zone}`, record_type: r.type, current_ip: r.destination }));
+    } finally {
+      await this.api('logout', { apisessionid: sessionId }).catch(() => {});
+    }
+  }
 }

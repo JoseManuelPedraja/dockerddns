@@ -72,5 +72,18 @@ export class Route53Provider extends DDNSProvider {
     return { changed: true, ip };
   }
 
-  async listDomains() { return []; }
+  async listDomains() {
+    const zoneId = (this.config.hosted_zone_id || '').trim();
+    const text = await this.awsRequest('GET', `/2013-04-01/hostedzone/${zoneId}/rrset?type=A&maxitems=100`);
+    const domains = [];
+    const aRecords = text.match(/<ResourceRecordSet>[\s\S]*?<\/ResourceRecordSet>/g) || [];
+    for (const rr of aRecords) {
+      const type = rr.match(/<Type>(.*?)<\/Type>/)?.[1];
+      if (type !== 'A' && type !== 'AAAA') continue;
+      const name = (rr.match(/<Name>(.*?)<\/Name>/)?.[1] || '').replace(/\.$/, '');
+      const ip = rr.match(/<Value>(.*?)<\/Value>/)?.[1];
+      if (name) domains.push({ domain: name, record_type: type, current_ip: ip });
+    }
+    return domains;
+  }
 }

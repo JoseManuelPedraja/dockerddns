@@ -786,7 +786,10 @@ function renderDomains(el) {
           ${allTags.map(tag => `<option value="${tag}">${tag}</option>`).join('')}
         </select>` : ''}
       </div>
-      <button class="btn btn-primary" id="add-domain">+ ${t('domains.add')}</button>
+      <div style="display:flex;gap:8px">
+        ${state.providers.length ? `<button class="btn" id="import-domains-btn">${icon('download')} ${t('providers.import_domains')}</button>` : ''}
+        <button class="btn btn-primary" id="add-domain">+ ${t('domains.add')}</button>
+      </div>
     </div>
     <div class="card"><div class="table-wrap"><table>
       <thead><tr>
@@ -827,6 +830,21 @@ function renderDomains(el) {
     </table></div></div>`;
 
   $('#add-domain').onclick = () => showDomainModal();
+  if ($('#import-domains-btn')) {
+    $('#import-domains-btn').onclick = () => {
+      const provs = state.providers;
+      if (!provs.length) return toast(t('domains.add_provider_first'), 'error');
+      if (provs.length === 1) return importDomains(provs[0].id, provs[0].type);
+      let html = `<p style="margin-bottom:12px">${t('providers.select_provider')}</p>`;
+      html += provs.map(p => `<button class="btn" style="display:flex;align-items:center;gap:8px;width:100%;margin-bottom:8px;justify-content:flex-start" data-pid="${p.id}" data-ptype="${p.type}">
+        ${providerBadge(p.type)} <strong>${p.name}</strong>
+      </button>`).join('');
+      const modal = showModal(t('providers.import_domains'), html, '');
+      modal.querySelectorAll('[data-pid]').forEach(btn => {
+        btn.onclick = () => { closeModal(); importDomains(parseInt(btn.dataset.pid), btn.dataset.ptype); };
+      });
+    };
+  }
   $('#domain-filter').onchange = async e => {
     const pid = e.target.value;
     if (pid) state.domains = (await api(`/domains?provider_id=${pid}`));

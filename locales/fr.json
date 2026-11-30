@@ -72,6 +72,7 @@
     "import_selected": "Importer la sélection",
     "select_at_least_one": "Sélectionnez au moins un domaine",
     "imported": "{n} domaines importés",
+    "select_provider": "Sélectionnez un fournisseur pour importer les domaines :",
     "name_required": "Le nom du fournisseur est requis",
     "confirm_delete": "Supprimer le fournisseur « {name} » et tous ses domaines ?",
     "deleted": "Fournisseur supprimé",

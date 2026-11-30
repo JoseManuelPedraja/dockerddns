@@ -7,7 +7,7 @@
 <p align="center">Full-featured web panel for managing Dynamic DNS with multiple providers.<br>Designed to run in Docker on low-power devices such as NanoPi, Raspberry Pi, OpenWrt routers, and servers.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.9-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.1.3-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
   <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Platforms">
   <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License">
@@ -24,14 +24,14 @@
 ## Features
 
 - **30 built-in DDNS providers** — Cloudflare, DuckDNS, No-IP, Dynu, FreeDNS, deSEC, GoDaddy, Namecheap, OVH, DonDNS, Strato, INWX, Infomaniak, Porkbun, Selfhost.de, ChangeIP, Hurricane Electric, Gandi, AWS Route 53, DigitalOcean, Hetzner, Netcup, TransIP, nsupdate, PowerDNS, Scaleway, Google Cloud DNS, NS1, LuaDNS, and Custom URL. [Full list →](https://github.com/JoseManuelPedraja/dockerddns/wiki/Providers)
-- **Dual-stack IP detection (A+AAAA)** — Simultaneous IPv4 and IPv6 with 5 detection providers and automatic fallback
-- **Full web interface** — Dashboard with IP history, provider/domain/notification management, domain tags, DNS propagation check, SSL certificate monitoring, dark/light mode, 8 languages (EN, ES, FR, DE, PT, IT, ZH, JA), responsive, real-time WebSocket updates
+- **Dual-stack IP detection (A+AAAA)** — Simultaneous IPv4 and IPv6 with 5 detection providers and automatic fallback. Global IP provider selection from Settings with live test button
+- **Full web interface** — Dashboard with IP history, provider/domain/notification management, colored domain tags, DNS propagation check (server-side DoH), SSL certificate monitoring, domain editing, dark/light mode, 8 languages (EN, ES, FR, DE, PT, IT, ZH, JA), responsive, real-time WebSocket updates
 - **9 notification channels** — Telegram, Discord, Slack, Email (SMTP), ntfy, Webhook, Gotify, Pushover, Matrix
 - **REST API & Prometheus metrics** — Bearer token auth, OpenMetrics format at `/metrics`, Home Assistant integration ready
 - **Backup & restore** — Export/import all providers, domains, notifications and settings
 - **Public status page** — Optional public page at `/status` showing domain health
 - **PWA support** — Installable as a Progressive Web App on mobile and desktop
-- **Security** — bcrypt auth, optional 2FA (TOTP), AES-256-GCM encrypted credentials, Helmet CSP, rate limiting, non-root container, audit log, API tokens with hashed storage
+- **Security** — bcrypt auth, optional 2FA (TOTP), AES-256-GCM encrypted credentials, Helmet CSP, rate limiting, XSS protection, settings whitelist, non-root container, audit log, API tokens with hashed storage
 - **Database** — SQLite (default), MariaDB/MySQL, or PostgreSQL
 - **Docker Secrets** — Native support for sensitive env vars via `_FILE` suffix
 
@@ -142,6 +142,32 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 - [API & Integrations](https://github.com/JoseManuelPedraja/dockerddns/wiki/API-&-Integrations) — REST API, Prometheus, Home Assistant
 - [Features](https://github.com/JoseManuelPedraja/dockerddns/wiki/Features) — IP history, tags, SSL, status page, PWA
 - [Development](https://github.com/JoseManuelPedraja/dockerddns/wiki/Development) — Local setup & contributing
+
+---
+
+## Changelog
+
+### v1.1.3
+- **Security**: XSS protection — all user data escaped before rendering
+- **Security**: Settings whitelist — only allowed keys accepted by the API
+- **Security**: Prometheus label escaping for domain names
+- **Security**: Gotify token sent via `X-Gotify-Key` header instead of URL parameter
+
+### v1.1.2
+- **Feature**: Global IP detection settings in Settings → IP Detection with live test button
+- **Fix**: IPv6 card now shows "not available" instead of incorrect IPv4 address
+- **Fix**: IP format validation prevents cross-family contamination on dual-stack networks
+
+### v1.1.1
+- **Feature**: Provider account name shown below badge in domains table
+
+### v1.1.0
+- **Feature**: DNS propagation check via server-side DoH (Cloudflare, Google, Quad9)
+- **Feature**: Integrated modals for DNS propagation and SSL certificate results
+- **Feature**: Domain editing — modify domains inline without deleting/recreating
+- **Feature**: Colored domain tags with live preview in domain modal
+- **Feature**: Tag-based domain filtering
+- **Fix**: Force IPv4/IPv6 DNS resolution for ifconfig and seeip providers
 
 ---
 

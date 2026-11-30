@@ -156,6 +156,7 @@ router.post('/domains', async (req, res) => {
   });
   await addAuditLog(req.session.userId, 'domain_add', `Added domain: ${domain}`, req.ip);
   res.json({ id, success: true });
+  forceUpdateDomain(id).catch(() => {});
 });
 
 router.post('/domains/bulk', async (req, res) => {
@@ -178,6 +179,7 @@ router.post('/domains/bulk', async (req, res) => {
   }
   await addAuditLog(req.session.userId, 'domain_bulk_add', `Imported ${ids.length} domains`, req.ip);
   res.json({ ids, success: true });
+  for (const id of ids) forceUpdateDomain(id).catch(() => {});
 });
 
 router.put('/domains/:id', async (req, res) => {

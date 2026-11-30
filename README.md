@@ -7,7 +7,7 @@
 <p align="center">Full-featured web panel for managing Dynamic DNS with multiple providers.<br>Designed to run in Docker on low-power devices such as NanoPi, Raspberry Pi, OpenWrt routers, and servers.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.4-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.1.5-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
   <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Platforms">
   <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License">
@@ -146,6 +146,11 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 ---
 
 ## Changelog
+
+### v1.1.5
+- **Feature**: Configurable log retention (7d, 14d, 30d, 60d, 90d, 180d, 1 year, forever) in Settings
+- **Fix**: Locale cache-busting — translations now reload on version update
+- **Fix**: Quad9 DoH resolver port (5053 → 443) — DNS propagation check now works with Quad9
 
 ### v1.1.4
 - **Fix**: IP detection — force DNS lookup family for ifconfig/seeip providers (fixes IPv6 returned for IPv4 requests)

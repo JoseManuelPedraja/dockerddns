@@ -334,7 +334,7 @@ router.get('/settings', async (req, res) => {
 });
 
 const ALLOWED_SETTINGS = new Set([
-  'status_page_enabled', 'status_page_title', 'ip_provider'
+  'status_page_enabled', 'status_page_title', 'ip_provider', 'log_retention_days'
 ]);
 router.put('/settings', async (req, res) => {
   for (const [key, value] of Object.entries(req.body)) {

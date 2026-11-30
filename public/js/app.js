@@ -1,6 +1,7 @@
 (function() {
 'use strict';
 
+const APP_VERSION = '1.1.5';
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
@@ -73,7 +74,7 @@ async function api(path, opts = {}) {
 // === i18n ===
 async function loadI18n() {
   try {
-    const res = await fetch(`/locales/${state.lang}.json`);
+    const res = await fetch(`/locales/${state.lang}.json?v=${APP_VERSION}`);
     i18n = await res.json();
   } catch { i18n = {}; }
 }
@@ -1300,6 +1301,28 @@ function renderSettings(el) {
       </div>
 
       <div class="card">
+        <div class="card-header"><h3>${icon('logs')} ${t('settings.log_retention') || 'Log Retention'}</h3></div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${t('settings.log_retention_desc') || 'Configure how long logs and IP history are kept.'}</p>
+          <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
+            <div class="form-group" style="margin-bottom:0"><label class="form-label">${t('settings.retention_period') || 'Retention period'}</label>
+              <select class="form-select" id="log-retention-select" style="min-width:200px">
+                <option value="7">${t('settings.retention_7d') || '7 days'}</option>
+                <option value="14">${t('settings.retention_14d') || '14 days'}</option>
+                <option value="30">${t('settings.retention_30d') || '30 days'}</option>
+                <option value="60">${t('settings.retention_60d') || '60 days'}</option>
+                <option value="90">${t('settings.retention_90d') || '90 days'}</option>
+                <option value="180">${t('settings.retention_180d') || '180 days'}</option>
+                <option value="365">${t('settings.retention_365d') || '1 year'}</option>
+                <option value="0">${t('settings.retention_forever') || 'Forever'}</option>
+              </select>
+            </div>
+            <button class="btn btn-sm btn-primary" id="log-retention-save">${icon('save')} ${t('common.save') || 'Save'}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
         <div class="card-header"><h3>${icon('chart')} ${t('settings.status_page') || 'Public Status Page'}</h3></div>
         <div class="card-body">
           <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${t('settings.status_page_desc') || 'Show a public page at /status with the state of your domains.'}</p>
@@ -1370,8 +1393,15 @@ function renderSettings(el) {
       if (settings.status_page_enabled === 'true') $('#status-page-toggle').checked = true;
       if (settings.status_page_title) $('#status-page-title').value = settings.status_page_title;
       if (settings.ip_provider && $('#ip-provider-select')) $('#ip-provider-select').value = settings.ip_provider;
+      if (settings.log_retention_days && $('#log-retention-select')) $('#log-retention-select').value = settings.log_retention_days;
     } catch {}
   })();
+  $('#log-retention-save').onclick = async () => {
+    try {
+      await api('/settings', { method: 'PUT', body: { log_retention_days: $('#log-retention-select').value } });
+      toast(t('settings.saved'), 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  };
   $('#ip-provider-save').onclick = async () => {
     try {
       await api('/settings', { method: 'PUT', body: { ip_provider: $('#ip-provider-select').value } });

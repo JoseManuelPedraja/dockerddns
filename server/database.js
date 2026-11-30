@@ -200,6 +200,10 @@ export async function initDatabase() {
   if (!ipProv) {
     await db('settings').insert({ key: 'ip_provider', value: 'cloudflare' });
   }
+  const logRet = await db('settings').where({ key: 'log_retention_days' }).first();
+  if (!logRet) {
+    await db('settings').insert({ key: 'log_retention_days', value: '90' });
+  }
 
   if (!await db.schema.hasTable('ip_history')) {
     await db.schema.createTable('ip_history', t => {
@@ -239,8 +243,12 @@ export async function setSetting(key, value) {
 
 export async function addAuditLog(userId, action, detail, ip) {
   await db('audit_log').insert({ user_id: userId, action, detail, ip });
-  const cutoff = new Date(Date.now() - 90 * 86400000).toISOString();
-  await db('audit_log').where('created_at', '<', cutoff).del();
+  const days = parseInt(await getSetting('log_retention_days', '90')) || 0;
+  if (days > 0) {
+    const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+    await db('audit_log').where('created_at', '<', cutoff).del();
+    await db('ip_history').where('changed_at', '<', cutoff).del();
+  }
 }
 
 export { db };

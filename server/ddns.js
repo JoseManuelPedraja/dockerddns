@@ -43,8 +43,11 @@ async function addLog(domainId, providerId, domain, providerName, action, oldIp,
     domain, provider_name: providerName,
     action, old_ip: oldIp, new_ip: newIp, status, message
   });
-  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
-  await db('update_logs').where('created_at', '<', cutoff).del();
+  const days = parseInt(await getSetting('log_retention_days', '90')) || 0;
+  if (days > 0) {
+    const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+    await db('update_logs').where('created_at', '<', cutoff).del();
+  }
 }
 
 async function updateSingleRecord(provider, providerRow, domainRow, recordType, family) {

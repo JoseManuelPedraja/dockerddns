@@ -3,7 +3,7 @@ import fetch from 'node-fetch';
 const RESOLVERS = [
   { name: 'Cloudflare', url: 'https://cloudflare-dns.com/dns-query' },
   { name: 'Google', url: 'https://dns.google/resolve' },
-  { name: 'Quad9', url: 'https://dns.quad9.net:5053/dns-query' }
+  { name: 'Quad9', url: 'https://dns.quad9.net/dns-query' }
 ];
 
 async function queryDoH(resolverUrl, domain, type = 'A') {

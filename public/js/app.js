@@ -3,6 +3,7 @@
 
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
+function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
 
 const SVG_ICONS = {
   dashboard: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
@@ -432,11 +433,11 @@ function renderDashboard(el) {
     <div class="ip-hero">
       <div class="ip-card ip-card-v4">
         <div class="ip-card-header"><span class="ip-card-badge">IPv4</span></div>
-        <div class="ip-card-value">${s.current_ipv4 || t('dashboard.unavailable')}</div>
+        <div class="ip-card-value">${esc(s.current_ipv4) || t('dashboard.unavailable')}</div>
       </div>
       <div class="ip-card ip-card-v6${!s.current_ipv6 ? ' ip-card-disabled' : ''}">
         <div class="ip-card-header"><span class="ip-card-badge">IPv6</span></div>
-        <div class="ip-card-value">${s.current_ipv6 || t('dashboard.no_ipv6')}</div>
+        <div class="ip-card-value">${esc(s.current_ipv6) || t('dashboard.no_ipv6')}</div>
       </div>
     </div>
 
@@ -471,7 +472,7 @@ function renderDashboard(el) {
               <div class="activity-dot ${p.running ? 'success' : 'error'}"></div>
               <div style="flex:1">
                 <div style="display:flex;align-items:center;gap:8px">
-                  <strong>${p.name}</strong> ${providerBadge(p.type)}
+                  <strong>${esc(p.name)}</strong> ${providerBadge(p.type)}
                   ${p.enabled ? `<span class="badge badge-ok">${t('status.active')}</span>` : `<span class="badge badge-disabled">${t('status.disabled')}</span>`}
                 </div>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px">
@@ -529,11 +530,11 @@ async function loadIpHistory() {
       <div class="activity-dot ${h.ip_type === 'v6' ? 'info' : 'success'}"></div>
       <div style="flex:1">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong>${h.domain}</strong>
+          <strong>${esc(h.domain)}</strong>
           <span class="badge badge-ok">${h.ip_type === 'v6' ? 'IPv6' : 'IPv4'}</span>
-          <code style="font-size:12px;background:var(--bg-secondary);padding:2px 6px;border-radius:4px">${h.ip}</code>
+          <code style="font-size:12px;background:var(--bg-secondary);padding:2px 6px;border-radius:4px">${esc(h.ip)}</code>
         </div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${timeAgo(h.changed_at)}${h.source ? ' · ' + h.source : ''}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${timeAgo(h.changed_at)}${h.source ? ' · ' + esc(h.source) : ''}</div>
       </div>
     </div>`).join('');
   } catch {}
@@ -548,8 +549,8 @@ async function loadRecentLogs() {
     el.innerHTML = data.logs.map(l => `<div class="activity-item">
       <div class="activity-dot ${l.status === 'success' ? 'success' : 'error'}"></div>
       <div style="flex:1">
-        <div><strong>${l.domain || '-'}</strong> <span style="color:var(--text-muted)">${l.provider_name || ''}</span></div>
-        <div style="font-size:12px;color:var(--text-muted)">${l.message || l.action}${l.new_ip ? ` → ${l.new_ip}` : ''}</div>
+        <div><strong>${esc(l.domain) || '-'}</strong> <span style="color:var(--text-muted)">${esc(l.provider_name)}</span></div>
+        <div style="font-size:12px;color:var(--text-muted)">${esc(l.message || l.action)}${l.new_ip ? ` → ${esc(l.new_ip)}` : ''}</div>
       </div>
       <div class="activity-time">${timeAgo(l.created_at)}</div>
     </div>`).join('');
@@ -595,7 +596,7 @@ function renderProviders(el) {
             const doms = state.domains.filter(d => d.provider_id === p.id);
             const ptMeta = state.providerTypes.find(t => t.type === p.type);
             return `<tr>
-              <td><strong>${p.name}</strong></td>
+              <td><strong>${esc(p.name)}</strong></td>
               <td>${providerBadge(p.type)}</td>
               <td>${p.update_interval}s</td>
               <td>${doms.length}</td>
@@ -603,8 +604,8 @@ function renderProviders(el) {
               <td>
                 <button class="btn btn-sm provider-update" data-id="${p.id}" title="${t('providers.force_update')}">${icon('refresh')}</button>
                 <button class="btn btn-sm provider-edit" data-id="${p.id}" title="${t('providers.edit')}">${icon('edit')}</button>
-                ${ptMeta?.canImport ? `<button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${p.type}" title="${t('providers.import')}">📥</button>` : `<button class="btn btn-sm" disabled style="opacity:0.3;cursor:not-allowed" title="${t('providers.import_not_supported')}">📥</button>`}
-                <button class="btn btn-sm btn-danger provider-delete" data-id="${p.id}" data-name="${p.name}" title="${t('providers.delete')}">${icon('trash')}</button>
+                ${ptMeta?.canImport ? `<button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${esc(p.type)}" title="${t('providers.import')}">📥</button>` : `<button class="btn btn-sm" disabled style="opacity:0.3;cursor:not-allowed" title="${t('providers.import_not_supported')}">📥</button>`}
+                <button class="btn btn-sm btn-danger provider-delete" data-id="${p.id}" data-name="${esc(p.name)}" title="${t('providers.delete')}">${icon('trash')}</button>
               </td>
             </tr>`;
           }).join('')}
@@ -649,7 +650,7 @@ function showProviderModal(editing = null, preselectedType = null) {
   const selectedType = editing ? types.find(t => t.type === editing.type) : (preselectedType ? types.find(t => t.type === preselectedType) : types[0]);
 
   let html = `<div class="form-group"><label class="form-label">${t('providers.name')}</label>
-    <input class="form-input" id="prov-name" value="${editing?.name || ''}"></div>`;
+    <input class="form-input" id="prov-name" value="${esc(editing?.name || '')}"></div>`;
 
   if (!editing) {
     html += `<div class="form-group"><label class="form-label">${t('providers.type')}</label>
@@ -766,7 +767,7 @@ async function importDomains(providerId, type) {
     html += `<div style="max-height:300px;overflow-y:auto">`;
     html += domains.map((d, i) => `<label class="form-check" style="padding:6px 0;border-bottom:1px solid var(--border)">
       <input type="checkbox" class="import-dom" data-idx="${i}" checked>
-      <span><strong>${d.domain}</strong> <span style="color:var(--text-muted)">${d.record_type} ${d.current_ip || ''}</span></span>
+      <span><strong>${esc(d.domain)}</strong> <span style="color:var(--text-muted)">${esc(d.record_type)} ${esc(d.current_ip)}</span></span>
     </label>`).join('');
     html += '</div>';
 
@@ -799,11 +800,11 @@ function renderDomains(el) {
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <select class="form-select" id="domain-filter" style="width:auto">
           <option value="">${t('domains.all_providers')}</option>
-          ${state.providers.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+          ${state.providers.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
         </select>
         ${allTags.length ? `<select class="form-select" id="domain-tag-filter" style="width:auto">
           <option value="">${t('domains.all_tags') || 'All tags'}</option>
-          ${allTags.map(tag => `<option value="${tag}">${tag}</option>`).join('')}
+          ${allTags.map(tag => `<option value="${esc(tag)}">${esc(tag)}</option>`).join('')}
         </select>` : ''}
       </div>
       <div style="display:flex;gap:8px">
@@ -822,17 +823,17 @@ function renderDomains(el) {
             const prov = state.providers.find(p => p.id === d.provider_id);
             const isDual = d.record_type === 'A+AAAA';
             const ipDisplay = isDual
-              ? `<div><span class="badge badge-ok" style="font-size:10px;padding:1px 5px">v4</span> <code style="font-size:12px">${d.current_ip || '-'}</code></div>
-                 <div><span class="badge badge-pending" style="font-size:10px;padding:1px 5px">v6</span> <code style="font-size:12px">${d.current_ipv6 || '-'}</code></div>`
-              : `<code style="font-size:12px">${d.current_ip || '-'}</code>`;
+              ? `<div><span class="badge badge-ok" style="font-size:10px;padding:1px 5px">v4</span> <code style="font-size:12px">${esc(d.current_ip) || '-'}</code></div>
+                 <div><span class="badge badge-pending" style="font-size:10px;padding:1px 5px">v6</span> <code style="font-size:12px">${esc(d.current_ipv6) || '-'}</code></div>`
+              : `<code style="font-size:12px">${esc(d.current_ip) || '-'}</code>`;
             const domTags = (d.tags || '').split(',').map(t => t.trim()).filter(Boolean);
             const isWild = d.domain.startsWith('*.');
             return `<tr>
-              <td><strong>${d.domain}</strong>${isWild ? ' <span class="badge" style="font-size:10px;padding:1px 6px;background:#a855f722;color:#a855f7">wildcard</span>' : ''}${domTags.length ? `<div style="margin-top:2px">${domTags.map(tag => `<span class="tag-badge" style="${tagStyle(tag)}">${tag}</span>`).join('')}</div>` : ''}</td>
-              <td>${isDual ? '<span class="badge" style="background:#7c3aed20;color:#7c3aed">A+AAAA</span>' : d.record_type}</td>
-              <td>${prov ? `${providerBadge(prov.type)}<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${prov.name}</div>` : '-'}</td>
+              <td><strong>${esc(d.domain)}</strong>${isWild ? ' <span class="badge" style="font-size:10px;padding:1px 6px;background:#a855f722;color:#a855f7">wildcard</span>' : ''}${domTags.length ? `<div style="margin-top:2px">${domTags.map(tag => `<span class="tag-badge" style="${tagStyle(tag)}">${esc(tag)}</span>`).join('')}</div>` : ''}</td>
+              <td>${isDual ? '<span class="badge" style="background:#7c3aed20;color:#7c3aed">A+AAAA</span>' : esc(d.record_type)}</td>
+              <td>${prov ? `${providerBadge(prov.type)}<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${esc(prov.name)}</div>` : '-'}</td>
               <td>${ipDisplay}</td>
-              <td>${d.enabled ? statusBadge(d.status) : statusBadge('disabled')}${d.last_error ? `<div style="font-size:11px;color:var(--danger);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.last_error}">${d.last_error}</div>` : ''}</td>
+              <td>${d.enabled ? statusBadge(d.status) : statusBadge('disabled')}${d.last_error ? `<div style="font-size:11px;color:var(--danger);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(d.last_error)}">${esc(d.last_error)}</div>` : ''}</td>
               <td style="font-size:12px;color:var(--text-muted)">${timeAgo(d.last_updated)}</td>
               <td>
                 <button class="btn btn-sm domain-update" data-id="${d.id}" title="${t('domains.force_update')}">${icon('refresh')}</button>
@@ -843,7 +844,7 @@ function renderDomains(el) {
                   <input type="checkbox" class="domain-toggle" data-id="${d.id}" ${d.enabled ? 'checked' : ''}>
                   <span class="slider"></span>
                 </label>
-                <button class="btn btn-sm btn-danger domain-delete" data-id="${d.id}" data-name="${d.domain}">${icon('trash')}</button>
+                <button class="btn btn-sm btn-danger domain-delete" data-id="${d.id}" data-name="${esc(d.domain)}">${icon('trash')}</button>
               </td>
             </tr>`;
           }).join('')}
@@ -858,7 +859,7 @@ function renderDomains(el) {
       if (provs.length === 1) return importDomains(provs[0].id, provs[0].type);
       let html = `<p style="margin-bottom:12px">${t('providers.select_provider')}</p>`;
       html += provs.map(p => `<button class="btn" style="display:flex;align-items:center;gap:8px;width:100%;margin-bottom:8px;justify-content:flex-start" data-pid="${p.id}" data-ptype="${p.type}">
-        ${providerBadge(p.type)} <strong>${p.name}</strong>
+        ${providerBadge(p.type)} <strong>${esc(p.name)}</strong>
       </button>`).join('');
       const modal = showModal(t('providers.import_domains'), html, '');
       modal.querySelectorAll('[data-pid]').forEach(btn => {
@@ -912,14 +913,14 @@ function renderDomains(el) {
         const allMatch = info.results.every(r => r.match);
         const bodyHtml = `
           <div class="propagation-header">
-            <div class="propagation-domain">${info.domain}</div>
-            <div class="propagation-meta"><span class="badge badge-ok">${info.type}</span> <code>${info.expected}</code></div>
+            <div class="propagation-domain">${esc(info.domain)}</div>
+            <div class="propagation-meta"><span class="badge badge-ok">${esc(info.type)}</span> <code>${esc(info.expected)}</code></div>
           </div>
           <div class="propagation-results">
             ${info.results.map(r => `<div class="propagation-row ${r.match ? 'match' : (r.error ? 'timeout' : 'mismatch')}">
               <span class="propagation-icon">${r.match ? '✅' : (r.error ? '⏳' : '❌')}</span>
-              <span class="propagation-resolver">${r.resolver}</span>
-              <span class="propagation-ips">${r.ips.length ? r.ips.map(ip => `<code>${ip}</code>`).join(' ') : (r.error ? '<span class="text-muted">timeout</span>' : '<span class="text-muted">no record</span>')}</span>
+              <span class="propagation-resolver">${esc(r.resolver)}</span>
+              <span class="propagation-ips">${r.ips.length ? r.ips.map(ip => `<code>${esc(ip)}</code>`).join(' ') : (r.error ? '<span class="text-muted">timeout</span>' : '<span class="text-muted">no record</span>')}</span>
               <span class="propagation-status badge ${r.match ? 'badge-ok' : (r.error ? 'badge-pending' : 'badge-error')}">${r.match ? 'OK' : (r.error ? 'timeout' : 'mismatch')}</span>
             </div>`).join('')}
           </div>
@@ -942,21 +943,21 @@ function renderDomains(el) {
         if (r.error) {
           bodyHtml = `<div class="ssl-result ssl-error">
             <div class="ssl-icon">❌</div>
-            <div class="ssl-subject">${r.subject}</div>
-            <div class="ssl-detail">${r.error}</div>
+            <div class="ssl-subject">${esc(r.subject)}</div>
+            <div class="ssl-detail">${esc(r.error)}</div>
           </div>`;
         } else {
           const cls = r.expired ? 'ssl-expired' : r.warning ? 'ssl-warning' : 'ssl-ok';
           const statusIcon = r.expired ? '🔴' : r.warning ? '🟡' : '🟢';
           bodyHtml = `<div class="ssl-result ${cls}">
             <div class="ssl-icon">${statusIcon}</div>
-            <div class="ssl-subject">${r.subject}</div>
+            <div class="ssl-subject">${esc(r.subject)}</div>
             <div class="ssl-days">${r.expired ? 'EXPIRED' : r.daysLeft + ' days left'}</div>
             <div class="ssl-details-grid">
-              <div class="ssl-detail-row"><span class="ssl-label">Issuer</span><span>${r.issuer}</span></div>
+              <div class="ssl-detail-row"><span class="ssl-label">Issuer</span><span>${esc(r.issuer)}</span></div>
               <div class="ssl-detail-row"><span class="ssl-label">Valid from</span><span>${r.validFrom?.slice(0,10)}</span></div>
               <div class="ssl-detail-row"><span class="ssl-label">Valid to</span><span>${r.validTo?.slice(0,10)}</span></div>
-              ${r.altNames?.length ? `<div class="ssl-detail-row"><span class="ssl-label">SANs</span><span>${r.altNames.slice(0,5).join(', ')}${r.altNames.length > 5 ? ` +${r.altNames.length-5}` : ''}</span></div>` : ''}
+              ${r.altNames?.length ? `<div class="ssl-detail-row"><span class="ssl-label">SANs</span><span>${r.altNames.slice(0,5).map(n => esc(n)).join(', ')}${r.altNames.length > 5 ? ` +${r.altNames.length-5}` : ''}</span></div>` : ''}
             </div>
           </div>`;
         }
@@ -992,10 +993,10 @@ function showDomainModal(editing = null) {
   const html = `
     <div class="form-group"><label class="form-label">${t('domains.provider')}</label>
       <select class="form-select" id="dom-provider">
-        ${state.providers.map(p => `<option value="${p.id}" ${editing?.provider_id === p.id ? 'selected' : ''}>${p.name} (${p.type})</option>`).join('')}
+        ${state.providers.map(p => `<option value="${p.id}" ${editing?.provider_id === p.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.type)})</option>`).join('')}
       </select></div>
     <div class="form-group"><label class="form-label">${t('domains.domain')}</label>
-      <input class="form-input" id="dom-domain" placeholder="sub.example.com or *.example.com" value="${editing?.domain || ''}"></div>
+      <input class="form-input" id="dom-domain" placeholder="sub.example.com or *.example.com" value="${esc(editing?.domain || '')}"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">${t('domains.record_type')}</label>
         <select class="form-select" id="dom-type">
@@ -1007,7 +1008,7 @@ function showDomainModal(editing = null) {
         <input class="form-input" id="dom-ttl" type="number" value="${editing?.ttl || 1}" min="1"></div>
     </div>
     <div class="form-group"><label class="form-label">${t('domains.tags') || 'Tags'}</label>
-      <input class="form-input" id="dom-tags" placeholder="${t('domains.tags_help') || 'web, production, internal (comma separated)'}" value="${editing?.tags || ''}">
+      <input class="form-input" id="dom-tags" placeholder="${t('domains.tags_help') || 'web, production, internal (comma separated)'}" value="${esc(editing?.tags || '')}">
       <div id="dom-tags-preview" style="margin-top:6px"></div></div>
     <div class="form-group" id="dom-proxied-wrap" style="display:none"><label class="form-check"><input type="checkbox" id="dom-proxied" ${editing?.proxied ? 'checked' : ''}> ${t('domains.proxied')}</label>
       <div class="form-help">${t('domains.proxied_help')}</div></div>`;
@@ -1072,8 +1073,8 @@ function renderNotifications(el) {
       <tbody>
         ${!state.notifications.length ? `<tr><td colspan="5"><div class="empty-state">${t('notifications.no_channels')}</div></td></tr>` :
           state.notifications.map(n => `<tr>
-            <td><strong>${n.name}</strong></td>
-            <td>${n.type}</td>
+            <td><strong>${esc(n.name)}</strong></td>
+            <td>${esc(n.type)}</td>
             <td style="font-size:12px">
               ${n.on_ip_change ? `${icon('refresh')} IP` : ''} ${n.on_error ? `${icon('x')} Error` : ''} ${n.on_restore ? `${icon('check')} Restore` : ''}
             </td>
@@ -1215,13 +1216,13 @@ async function loadLogsTable() {
     if (!data.logs.length) { tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">${t('logs.no_logs')}</div></td></tr>`; return; }
     tbody.innerHTML = data.logs.map(l => `<tr>
       <td style="font-size:12px;white-space:nowrap">${formatDate(l.created_at)}</td>
-      <td><strong>${l.domain || '-'}</strong></td>
-      <td style="font-size:12px">${l.provider_name || '-'}</td>
-      <td>${l.action}</td>
-      <td><code style="font-size:11px">${l.old_ip || '-'}</code></td>
-      <td><code style="font-size:11px">${l.new_ip || '-'}</code></td>
+      <td><strong>${esc(l.domain) || '-'}</strong></td>
+      <td style="font-size:12px">${esc(l.provider_name) || '-'}</td>
+      <td>${esc(l.action)}</td>
+      <td><code style="font-size:11px">${esc(l.old_ip) || '-'}</code></td>
+      <td><code style="font-size:11px">${esc(l.new_ip) || '-'}</code></td>
       <td>${statusBadge(l.status)}</td>
-      <td style="font-size:12px;word-break:break-word" title="${(l.message || '').replace(/"/g, '&quot;')}">${l.message || '-'}</td>
+      <td style="font-size:12px;word-break:break-word" title="${esc(l.message)}">${esc(l.message) || '-'}</td>
     </tr>`).join('');
   } catch { /* ignore */ }
 }

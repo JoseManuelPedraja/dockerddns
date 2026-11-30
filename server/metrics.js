@@ -47,10 +47,11 @@ export async function getMetrics() {
   ];
 
   for (const d of domains) {
+    const label = d.domain.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
     const lastUpdated = d.last_updated ? new Date(d.last_updated).getTime() : 0;
-    lines.push(`ddns_domain_last_updated{domain="${d.domain}"} ${lastUpdated}`);
-    if (d.current_ip) lines.push(`ddns_domain_ip{domain="${d.domain}",type="A"} 1`);
-    if (d.current_ipv6) lines.push(`ddns_domain_ip{domain="${d.domain}",type="AAAA"} 1`);
+    lines.push(`ddns_domain_last_updated{domain="${label}"} ${lastUpdated}`);
+    if (d.current_ip) lines.push(`ddns_domain_ip{domain="${label}",type="A"} 1`);
+    if (d.current_ipv6) lines.push(`ddns_domain_ip{domain="${label}",type="AAAA"} 1`);
   }
 
   return lines.join('\n') + '\n';

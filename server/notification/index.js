@@ -71,9 +71,9 @@ async function sendSlack(config, title, message) {
 }
 
 async function sendGotify(config, title, message) {
-  await fetch(`${config.server}/message?token=${config.token}`, {
+  await fetch(`${config.server}/message`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Gotify-Key': config.token },
     body: JSON.stringify({ title, message, priority: parseInt(config.priority || '5') })
   });
 }

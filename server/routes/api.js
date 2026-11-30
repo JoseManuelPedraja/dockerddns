@@ -333,9 +333,13 @@ router.get('/settings', async (req, res) => {
   res.json(obj);
 });
 
+const ALLOWED_SETTINGS = new Set([
+  'status_page_enabled', 'status_page_title', 'ip_provider'
+]);
 router.put('/settings', async (req, res) => {
   for (const [key, value] of Object.entries(req.body)) {
-    await setSetting(key, String(value));
+    if (!ALLOWED_SETTINGS.has(key)) continue;
+    await setSetting(key, String(value).slice(0, 500));
   }
   await addAuditLog(req.session.userId, 'settings_update', 'Settings updated', req.ip);
   res.json({ success: true });

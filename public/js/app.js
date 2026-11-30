@@ -971,12 +971,21 @@ function showDomainModal() {
     </div>
     <div class="form-group"><label class="form-label">${t('domains.tags') || 'Tags'}</label>
       <input class="form-input" id="dom-tags" placeholder="${t('domains.tags_help') || 'web, production, internal (comma separated)'}"></div>
-    <div class="form-group"><label class="form-check"><input type="checkbox" id="dom-proxied"> ${t('domains.proxied')}</label>
+    <div class="form-group" id="dom-proxied-wrap" style="display:none"><label class="form-check"><input type="checkbox" id="dom-proxied"> ${t('domains.proxied')}</label>
       <div class="form-help">${t('domains.proxied_help')}</div></div>`;
 
   const modal = showModal(t('domains.add_domain'), html,
     `<button class="btn" onclick="window.__closeModal()">${t('common.cancel')}</button>
      <button class="btn btn-primary" id="dom-save">${t('common.save')}</button>`);
+
+  const updateProxiedVisibility = () => {
+    const pid = parseInt(modal.querySelector('#dom-provider').value);
+    const prov = state.providers.find(p => p.id === pid);
+    const wrap = modal.querySelector('#dom-proxied-wrap');
+    if (wrap) wrap.style.display = prov?.type === 'cloudflare' ? '' : 'none';
+  };
+  updateProxiedVisibility();
+  modal.querySelector('#dom-provider').onchange = updateProxiedVisibility;
 
   modal.querySelector('#dom-save').onclick = async () => {
     const domain = modal.querySelector('#dom-domain').value.trim();

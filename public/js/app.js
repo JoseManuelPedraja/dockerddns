@@ -837,7 +837,7 @@ function renderDomains(el) {
             return `<tr>
               <td><strong>${d.domain}</strong>${isWild ? ' <span class="badge" style="font-size:10px;padding:1px 6px;background:#a855f722;color:#a855f7">wildcard</span>' : ''}${domTags.length ? `<div style="margin-top:2px">${domTags.map(tag => `<span class="tag-badge" style="${tagStyle(tag)}">${tag}</span>`).join('')}</div>` : ''}</td>
               <td>${isDual ? '<span class="badge" style="background:#7c3aed20;color:#7c3aed">A+AAAA</span>' : d.record_type}</td>
-              <td>${prov ? providerBadge(prov.type) : '-'}</td>
+              <td>${prov ? `${providerBadge(prov.type)}<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${prov.name}</div>` : '-'}</td>
               <td>${ipDisplay}</td>
               <td>${d.enabled ? statusBadge(d.status) : statusBadge('disabled')}${d.last_error ? `<div style="font-size:11px;color:var(--danger);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.last_error}">${d.last_error}</div>` : ''}</td>
               <td style="font-size:12px;color:var(--text-muted)">${timeAgo(d.last_updated)}</td>

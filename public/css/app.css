@@ -210,6 +210,8 @@ tr:hover td { background: var(--bg-input); }
   font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: 0.5px;
   word-break: break-all;
 }
+.ip-card-disabled { opacity: 0.5; }
+.ip-card-disabled .ip-card-value { font-size: 16px; font-family: var(--font); font-weight: 500; }
 
 /* Provider Catalog */
 .provider-catalog { margin-bottom: 24px; }

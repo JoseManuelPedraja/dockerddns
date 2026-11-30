@@ -46,7 +46,7 @@ router.get('/providers', async (req, res) => {
 });
 
 router.post('/providers', async (req, res) => {
-  const { type, name, credentials, update_interval, ipv4_enabled, ipv6_enabled, ip4_provider, ip6_provider } = req.body;
+  const { type, name, credentials, update_interval, ipv4_enabled, ipv6_enabled } = req.body;
   if (!type || !name || !credentials) return res.status(400).json({ error: 'Missing required fields' });
 
   try {
@@ -63,8 +63,6 @@ router.post('/providers', async (req, res) => {
     update_interval: update_interval || 300,
     ipv4_enabled: ipv4_enabled !== false,
     ipv6_enabled: ipv6_enabled || false,
-    ip4_provider: ip4_provider || 'cloudflare',
-    ip6_provider: ip6_provider || 'cloudflare'
   });
   await restartProvider(id);
   await addAuditLog(req.session.userId, 'provider_add', `Added provider: ${name} (${type})`, req.ip);
@@ -81,8 +79,6 @@ router.put('/providers/:id', async (req, res) => {
   if (req.body.update_interval) updates.update_interval = req.body.update_interval;
   if (req.body.ipv4_enabled !== undefined) updates.ipv4_enabled = req.body.ipv4_enabled;
   if (req.body.ipv6_enabled !== undefined) updates.ipv6_enabled = req.body.ipv6_enabled;
-  if (req.body.ip4_provider) updates.ip4_provider = req.body.ip4_provider;
-  if (req.body.ip6_provider) updates.ip6_provider = req.body.ip6_provider;
   if (req.body.credentials) {
     try {
       const provider = createProvider(p.type, req.body.credentials);
@@ -354,7 +350,7 @@ router.get('/backup', async (req, res) => {
   res.json({
     version: 1,
     created: new Date().toISOString(),
-    providers: providers.map(p => ({ type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval, ipv4_enabled: p.ipv4_enabled, ipv6_enabled: p.ipv6_enabled, ip4_provider: p.ip4_provider, ip6_provider: p.ip6_provider, enabled: p.enabled })),
+    providers: providers.map(p => ({ type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval, ipv4_enabled: p.ipv4_enabled, ipv6_enabled: p.ipv6_enabled, enabled: p.enabled })),
     domains: domains.map(d => ({ provider_name: providers.find(p => p.id === d.provider_id)?.name, domain: d.domain, record_type: d.record_type, proxied: d.proxied, ttl: d.ttl, enabled: d.enabled, tags: d.tags || '' })),
     notifications: notifications.map(n => ({ type: n.type, name: n.name, config_enc: n.config_enc, on_ip_change: n.on_ip_change, on_error: n.on_error, on_restore: n.on_restore, enabled: n.enabled })),
     settings: settings.reduce((o, s) => { o[s.key] = s.value; return o; }, {})
@@ -368,7 +364,7 @@ router.post('/restore', async (req, res) => {
   for (const p of data.providers || []) {
     const existing = await db('providers').where({ name: p.name, user_id: req.session.userId }).first();
     if (existing) continue;
-    const [id] = await db('providers').insert({ user_id: req.session.userId, type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval || 300, ipv4_enabled: p.ipv4_enabled !== false, ipv6_enabled: p.ipv6_enabled || false, ip4_provider: p.ip4_provider || 'cloudflare', ip6_provider: p.ip6_provider || 'cloudflare', enabled: p.enabled !== false });
+    const [id] = await db('providers').insert({ user_id: req.session.userId, type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval || 300, ipv4_enabled: p.ipv4_enabled !== false, ipv6_enabled: p.ipv6_enabled || false, enabled: p.enabled !== false });
     imported.providers++;
     const providerDomains = (data.domains || []).filter(d => d.provider_name === p.name);
     for (const d of providerDomains) {

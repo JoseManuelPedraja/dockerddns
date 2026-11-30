@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import fetch from 'node-fetch';
-import { db, decrypt, encrypt } from './database.js';
+import { db, decrypt, encrypt, getSetting } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
 import { sendNotifications } from './notification/index.js';
@@ -48,8 +48,8 @@ async function addLog(domainId, providerId, domain, providerName, action, oldIp,
 }
 
 async function updateSingleRecord(provider, providerRow, domainRow, recordType, family) {
-  const ipProvider = family === 'v6' ? providerRow.ip6_provider : providerRow.ip4_provider;
-  const { ip } = await detectIPWithFallback(ipProvider || 'cloudflare', family);
+  const ipProvider = await getSetting('ip_provider') || 'cloudflare';
+  const { ip } = await detectIPWithFallback(ipProvider, family);
   const result = await provider.update(domainRow.domain, ip, recordType);
   return { ...result, ip, recordType, family };
 }
@@ -114,8 +114,8 @@ async function updateDomain(providerRow, domainRow) {
     }
 
     const family = domainRow.record_type === 'AAAA' ? 'v6' : 'v4';
-    const ipProvider = family === 'v6' ? providerRow.ip6_provider : providerRow.ip4_provider;
-    const { ip } = await detectIPWithFallback(ipProvider || 'cloudflare', family);
+    const ipProvider = await getSetting('ip_provider') || 'cloudflare';
+    const { ip } = await detectIPWithFallback(ipProvider, family);
     const result = await provider.update(domainRow.domain, ip, domainRow.record_type);
 
     await db('domains').where({ id: domainRow.id }).update({
@@ -215,9 +215,10 @@ export async function getStatus() {
   const domains = await db('domains');
   const ipProviders = ['cloudflare', 'ipify', 'icanhazip', 'ifconfig', 'seeip'];
 
+  const ipProvider = await getSetting('ip_provider') || 'cloudflare';
   const [v4Result, v6Result] = await Promise.allSettled([
-    detectIPWithFallback('cloudflare', 'v4'),
-    detectIPWithFallback('cloudflare', 'v6')
+    detectIPWithFallback(ipProvider, 'v4'),
+    detectIPWithFallback(ipProvider, 'v6')
   ]);
 
   return {

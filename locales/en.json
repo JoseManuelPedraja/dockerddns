@@ -45,7 +45,8 @@
     "no_ip_history": "No IP changes recorded yet",
     "days": "days",
     "update_available": "Update available",
-    "current": "current"
+    "current": "current",
+    "no_ipv6": "IPv6 not available"
   },
   "providers": {
     "add": "Add Provider",
@@ -197,6 +198,10 @@
     "enable_status_page": "Enable public status page",
     "status_page_title": "Page title",
     "view_status": "View",
+    "ip_detection": "IP Detection",
+    "ip_detection_desc": "Choose the provider used to detect your public IP address for all DDNS updates.",
+    "ip_provider": "IP Provider",
+    "ip_test": "Test",
     "saved": "Settings saved",
     "update_available": "Update available"
   },

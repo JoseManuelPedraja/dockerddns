@@ -63,6 +63,8 @@ export async function detectIP(providerName = 'cloudflare', family = 'v4') {
   const body = await fetchWithTimeout(url, TIMEOUT, forceFamily);
   const ip = provider.parse(body);
   if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
+  if (family === 'v6' && !ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv4 for v6 request`);
+  if (family === 'v4' && ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv6 for v4 request`);
   return ip;
 }
 

@@ -434,9 +434,9 @@ function renderDashboard(el) {
         <div class="ip-card-header"><span class="ip-card-badge">IPv4</span></div>
         <div class="ip-card-value">${s.current_ipv4 || t('dashboard.unavailable')}</div>
       </div>
-      <div class="ip-card ip-card-v6">
+      <div class="ip-card ip-card-v6${!s.current_ipv6 ? ' ip-card-disabled' : ''}">
         <div class="ip-card-header"><span class="ip-card-badge">IPv6</span></div>
-        <div class="ip-card-value">${s.current_ipv6 || t('dashboard.unavailable')}</div>
+        <div class="ip-card-value">${s.current_ipv6 || t('dashboard.no_ipv6')}</div>
       </div>
     </div>
 
@@ -663,14 +663,8 @@ function showProviderModal(editing = null, preselectedType = null) {
 
   html += `<div id="prov-fields"></div>`;
 
-  html += `<div class="form-row">
-    <div class="form-group"><label class="form-label">${t('providers.interval')} (${t('providers.seconds')})</label>
-      <input class="form-input" id="prov-interval" type="number" min="60" value="${editing?.update_interval || 300}"></div>
-    <div class="form-group"><label class="form-label">IP ${t('providers.detection')}</label>
-      <select class="form-select" id="prov-ip4">
-        ${state.ipProviders.map(p => `<option value="${p}" ${(editing?.ip4_provider || 'cloudflare') === p ? 'selected' : ''}>${p}</option>`).join('')}
-      </select></div>
-  </div>`;
+  html += `<div class="form-group"><label class="form-label">${t('providers.interval')} (${t('providers.seconds')})</label>
+      <input class="form-input" id="prov-interval" type="number" min="60" value="${editing?.update_interval || 300}"></div>`;
 
   html += `<div class="form-row">
     <div class="form-group"><label class="form-check"><input type="checkbox" id="prov-ipv4" ${editing?.ipv4_enabled !== false ? 'checked' : ''}> IPv4</label></div>
@@ -733,8 +727,7 @@ function showProviderModal(editing = null, preselectedType = null) {
       name, type, credentials: creds,
       update_interval: parseInt(modal.querySelector('#prov-interval').value) || 300,
       ipv4_enabled: modal.querySelector('#prov-ipv4').checked,
-      ipv6_enabled: modal.querySelector('#prov-ipv6').checked,
-      ip4_provider: modal.querySelector('#prov-ip4').value
+      ipv6_enabled: modal.querySelector('#prov-ipv6').checked
     };
     if (!editing && modal.querySelector('#prov-enabled')) body.enabled = modal.querySelector('#prov-enabled').checked;
 
@@ -1236,6 +1229,22 @@ async function loadLogsTable() {
 // === Settings ===
 function renderSettings(el) {
   el.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><h3>${icon('globe', 18)} ${t('settings.ip_detection')}</h3></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${t('settings.ip_detection_desc')}</p>
+        <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
+          <div class="form-group" style="margin-bottom:0"><label class="form-label">${t('settings.ip_provider')}</label>
+            <select class="form-select" id="ip-provider-select" style="min-width:200px">
+              ${state.ipProviders.map(p => `<option value="${p}">${p}</option>`).join('')}
+            </select></div>
+          <button class="btn btn-sm btn-primary" id="ip-provider-save">${icon('save')} ${t('common.save')}</button>
+          <button class="btn btn-sm" id="ip-provider-test">${icon('refresh')} ${t('settings.ip_test')}</button>
+          <div id="ip-test-result"></div>
+        </div>
+      </div>
+    </div>
+
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div class="card">
         <div class="card-header"><h3>${icon('user')} ${t('settings.account')}</h3></div>
@@ -1359,8 +1368,24 @@ function renderSettings(el) {
       const settings = await api('/settings');
       if (settings.status_page_enabled === 'true') $('#status-page-toggle').checked = true;
       if (settings.status_page_title) $('#status-page-title').value = settings.status_page_title;
+      if (settings.ip_provider && $('#ip-provider-select')) $('#ip-provider-select').value = settings.ip_provider;
     } catch {}
   })();
+  $('#ip-provider-save').onclick = async () => {
+    try {
+      await api('/settings', { method: 'PUT', body: { ip_provider: $('#ip-provider-select').value } });
+      toast(t('settings.saved'), 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  };
+  $('#ip-provider-test').onclick = async () => {
+    const prov = $('#ip-provider-select').value;
+    const el = $('#ip-test-result');
+    el.innerHTML = '<span class="spin">' + icon('refresh') + '</span>';
+    try {
+      const r = await api(`/ip/detect/v4?provider=${prov}`);
+      el.innerHTML = `<code style="font-size:13px;background:var(--bg-input);padding:4px 8px;border-radius:4px">${r.ip}</code> <span style="font-size:12px;color:var(--text-muted)">via ${r.provider}</span>`;
+    } catch (err) { el.innerHTML = `<span style="color:var(--danger);font-size:12px">${err.message}</span>`; }
+  };
   $('#status-page-save').onclick = async () => {
     try {
       await api('/settings', { method: 'PUT', body: {

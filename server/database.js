@@ -196,6 +196,11 @@ export async function initDatabase() {
       t.timestamp('created_at').defaultTo(db.fn.now());
     });
   }
+  const ipProv = await db('settings').where({ key: 'ip_provider' }).first();
+  if (!ipProv) {
+    await db('settings').insert({ key: 'ip_provider', value: 'cloudflare' });
+  }
+
   if (!await db.schema.hasTable('ip_history')) {
     await db.schema.createTable('ip_history', t => {
       t.increments('id').primary();

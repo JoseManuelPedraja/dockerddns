@@ -45,7 +45,8 @@
     "no_ip_history": "Aucun changement d'IP enregistré",
     "days": "jours",
     "update_available": "Mise à jour disponible",
-    "current": "actuelle"
+    "current": "actuelle",
+    "no_ipv6": "IPv6 non disponible"
   },
   "providers": {
     "add": "Ajouter un fournisseur",
@@ -197,6 +198,10 @@
     "enable_status_page": "Activer la page de statut publique",
     "status_page_title": "Titre de la page",
     "view_status": "Voir",
+    "ip_detection": "Détection IP",
+    "ip_detection_desc": "Choisissez le fournisseur utilisé pour détecter votre IP publique pour toutes les mises à jour DDNS.",
+    "ip_provider": "Fournisseur IP",
+    "ip_test": "Tester",
     "saved": "Paramètres enregistrés",
     "update_available": "Mise à jour disponible"
   },

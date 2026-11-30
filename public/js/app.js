@@ -548,6 +548,7 @@ function renderProviders(el) {
             <div class="provider-type-icon">${pt.logo ? `<img src="${pt.logo}" alt="${pt.label}" style="width:48px;height:48px">` : `<span style="color:${pt.color || '#6b7280'}">${pt.icon || icon('providers', 24)}</span>`}</div>
             <div class="provider-type-name">${pt.label}</div>
             <div class="provider-type-desc">${pt.desc || ''}</div>
+            ${pt.canImport ? `<span class="provider-feature-tag" title="${t('providers.import_domains')}">📥 Import</span>` : ''}
             <button class="btn btn-sm btn-primary provider-quick-add" data-type="${pt.type}">
               + ${t('providers.configure')}
             </button>
@@ -579,7 +580,7 @@ function renderProviders(el) {
               <td>
                 <button class="btn btn-sm provider-update" data-id="${p.id}" title="${t('providers.force_update')}">${icon('refresh')}</button>
                 <button class="btn btn-sm provider-edit" data-id="${p.id}" title="${t('providers.edit')}">${icon('edit')}</button>
-                ${ptMeta?.canImport ? `<button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${p.type}" title="${t('providers.import')}">📥</button>` : ''}
+                ${ptMeta?.canImport ? `<button class="btn btn-sm provider-import" data-id="${p.id}" data-type="${p.type}" title="${t('providers.import')}">📥</button>` : `<button class="btn btn-sm" disabled style="opacity:0.3;cursor:not-allowed" title="${t('providers.import_not_supported')}">📥</button>`}
                 <button class="btn btn-sm btn-danger provider-delete" data-id="${p.id}" data-name="${p.name}" title="${t('providers.delete')}">${icon('trash')}</button>
               </td>
             </tr>`;

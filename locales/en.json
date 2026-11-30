@@ -73,6 +73,7 @@
     "select_at_least_one": "Select at least one domain",
     "imported": "{n} domains imported",
     "select_provider": "Select a provider to import domains from:",
+    "import_not_supported": "This provider does not support domain import",
     "name_required": "Provider name is required",
     "confirm_delete": "Delete provider \"{name}\" and all its domains?",
     "deleted": "Provider deleted",

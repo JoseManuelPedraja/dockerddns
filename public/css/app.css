@@ -234,6 +234,11 @@ tr:hover td { background: var(--bg-input); }
   font-size: 12px; font-weight: 700; border: 2px solid var(--bg);
   box-shadow: var(--shadow);
 }
+.provider-feature-tag {
+  font-size: 10px; padding: 2px 8px; border-radius: 10px;
+  background: var(--primary-light); color: var(--primary);
+  font-weight: 600; letter-spacing: 0.3px;
+}
 
 /* IP Display (legacy) */
 .ip-display {

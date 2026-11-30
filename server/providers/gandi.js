@@ -44,6 +44,18 @@ export class GandiProvider extends DDNSProvider {
 
   async listDomains() {
     const domains = await this.api('/livedns/domains');
-    return (domains || []).map(d => ({ domain: d.fqdn, type: 'A' }));
+    const results = [];
+    for (const d of (domains || []).slice(0, 20)) {
+      try {
+        const recs = await this.api(`/livedns/domains/${d.fqdn}/records`);
+        for (const r of (recs || []).filter(r => r.rrset_type === 'A' || r.rrset_type === 'AAAA')) {
+          const name = r.rrset_name === '@' ? d.fqdn : `${r.rrset_name}.${d.fqdn}`;
+          for (const ip of (r.rrset_values || [])) {
+            results.push({ domain: name, record_type: r.rrset_type, current_ip: ip });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

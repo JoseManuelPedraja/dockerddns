@@ -61,6 +61,15 @@ export class LuaDNSProvider extends DDNSProvider {
 
   async listDomains() {
     const zones = await this.api('/zones');
-    return (zones || []).map(z => ({ domain: z.name, type: 'A' }));
+    const results = [];
+    for (const z of (zones || []).slice(0, 20)) {
+      try {
+        const recs = await this.api(`/zones/${z.id}/records`);
+        for (const r of (recs || []).filter(r => r.type === 'A' || r.type === 'AAAA')) {
+          results.push({ domain: r.name.replace(/\.$/, ''), record_type: r.type, current_ip: r.content });
+        }
+      } catch {}
+    }
+    return results;
   }
 }

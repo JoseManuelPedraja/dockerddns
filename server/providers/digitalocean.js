@@ -50,6 +50,17 @@ export class DigitalOceanProvider extends DDNSProvider {
 
   async listDomains() {
     const data = await this.api('/domains');
-    return (data.domains || []).map(d => ({ domain: d.name, type: 'A' }));
+    const results = [];
+    for (const d of (data.domains || []).slice(0, 20)) {
+      try {
+        for (const type of ['A', 'AAAA']) {
+          const recs = await this.api(`/domains/${d.name}/records?type=${type}&per_page=100`);
+          for (const r of (recs.domain_records || [])) {
+            results.push({ domain: r.name === '@' ? d.name : `${r.name}.${d.name}`, record_type: r.type, current_ip: r.data });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

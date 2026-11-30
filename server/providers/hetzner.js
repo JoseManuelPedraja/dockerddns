@@ -57,6 +57,15 @@ export class HetznerProvider extends DDNSProvider {
 
   async listDomains() {
     const data = await this.api('/zones');
-    return (data.zones || []).map(z => ({ domain: z.name, type: 'A' }));
+    const results = [];
+    for (const z of (data.zones || []).slice(0, 20)) {
+      try {
+        const recs = await this.api(`/records?zone_id=${z.id}`);
+        for (const r of (recs.records || []).filter(r => r.type === 'A' || r.type === 'AAAA')) {
+          results.push({ domain: r.name === '@' ? z.name : `${r.name}.${z.name}`, record_type: r.type, current_ip: r.value });
+        }
+      } catch {}
+    }
+    return results;
   }
 }

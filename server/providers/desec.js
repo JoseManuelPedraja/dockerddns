@@ -35,6 +35,20 @@ export class DesecProvider extends DDNSProvider {
     });
     if (!res.ok) return [];
     const domains = await res.json();
-    return domains.map(d => ({ domain: d.name, record_type: 'A' }));
+    const results = [];
+    for (const d of domains.slice(0, 20)) {
+      try {
+        const rRes = await fetch(`https://desec.io/api/v1/domains/${d.name}/rrsets/`, {
+          headers: { 'Authorization': `Token ${this.config.token}` }
+        });
+        if (!rRes.ok) continue;
+        for (const rr of (await rRes.json()).filter(r => r.type === 'A' || r.type === 'AAAA')) {
+          for (const ip of rr.records) {
+            results.push({ domain: rr.subname ? `${rr.subname}.${d.name}` : d.name, record_type: rr.type, current_ip: ip });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

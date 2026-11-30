@@ -45,6 +45,16 @@ export class PorkbunProvider extends DDNSProvider {
   async listDomains() {
     const data = await this.api('/domain/listAll');
     if (data.status !== 'SUCCESS') return [];
-    return (data.domains || []).map(d => ({ domain: d.domain, type: 'A' }));
+    const results = [];
+    for (const d of (data.domains || []).slice(0, 20)) {
+      try {
+        const recs = await this.api(`/dns/retrieve/${d.domain}`);
+        if (recs.status !== 'SUCCESS') continue;
+        for (const r of (recs.records || []).filter(r => r.type === 'A' || r.type === 'AAAA')) {
+          results.push({ domain: r.name || d.domain, record_type: r.type, current_ip: r.content });
+        }
+      } catch {}
+    }
+    return results;
   }
 }

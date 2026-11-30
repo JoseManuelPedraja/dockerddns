@@ -53,6 +53,17 @@ export class NS1Provider extends DDNSProvider {
 
   async listDomains() {
     const zones = await this.api('/zones');
-    return (zones || []).map(z => ({ domain: z.zone, type: 'A' }));
+    const results = [];
+    for (const z of (zones || []).slice(0, 20)) {
+      try {
+        const zone = await this.api(`/zones/${z.zone}`);
+        for (const rec of (zone.records || []).filter(r => r.type === 'A' || r.type === 'AAAA')) {
+          for (const ans of (rec.short_answers || [])) {
+            results.push({ domain: rec.domain, record_type: rec.type, current_ip: ans });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

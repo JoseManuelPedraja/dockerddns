@@ -46,6 +46,18 @@ export class ScalewayProvider extends DDNSProvider {
 
   async listDomains() {
     const data = await this.api('/dns-zones');
-    return (data.dns_zones || []).map(z => ({ domain: z.domain, type: 'A' }));
+    const results = [];
+    for (const z of (data.dns_zones || []).slice(0, 20)) {
+      try {
+        for (const type of ['A', 'AAAA']) {
+          const recs = await this.api(`/dns-zones/${z.dns_zone}/records?type=${type}`);
+          for (const r of (recs.records || [])) {
+            const name = r.name ? `${r.name}.${z.domain}` : z.domain;
+            results.push({ domain: name, record_type: type, current_ip: r.data });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

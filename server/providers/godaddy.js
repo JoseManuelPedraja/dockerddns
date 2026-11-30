@@ -60,6 +60,19 @@ export class GoDaddyProvider extends DDNSProvider {
     const res = await fetch('https://api.godaddy.com/v1/domains?limit=100', { headers: this.headers });
     if (!res.ok) return [];
     const domains = await res.json();
-    return domains.map(d => ({ domain: d.domain, record_type: 'A' }));
+    const results = [];
+    for (const d of domains.slice(0, 20)) {
+      try {
+        for (const type of ['A', 'AAAA']) {
+          const rRes = await fetch(`https://api.godaddy.com/v1/domains/${d.domain}/records/${type}`, { headers: this.headers });
+          if (!rRes.ok) continue;
+          for (const r of (await rRes.json())) {
+            const name = r.name === '@' ? d.domain : `${r.name}.${d.domain}`;
+            results.push({ domain: name, record_type: type, current_ip: r.data });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

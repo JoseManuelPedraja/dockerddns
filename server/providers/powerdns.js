@@ -57,6 +57,17 @@ export class PowerDNSProvider extends DDNSProvider {
 
   async listDomains() {
     const zones = await this.api('/zones');
-    return (zones || []).map(z => ({ domain: z.name.replace(/\.$/, ''), type: 'A' }));
+    const results = [];
+    for (const z of (zones || []).slice(0, 20)) {
+      try {
+        const zone = await this.api(`/zones/${z.id}`);
+        for (const rr of (zone.rrsets || []).filter(r => r.type === 'A' || r.type === 'AAAA')) {
+          for (const rec of (rr.records || [])) {
+            results.push({ domain: rr.name.replace(/\.$/, ''), record_type: rr.type, current_ip: rec.content });
+          }
+        }
+      } catch {}
+    }
+    return results;
   }
 }

@@ -53,6 +53,15 @@ export class TransIPProvider extends DDNSProvider {
 
   async listDomains() {
     const data = await this.api('/domains');
-    return (data.domains || []).map(d => ({ domain: d.name, type: 'A' }));
+    const results = [];
+    for (const d of (data.domains || []).slice(0, 20)) {
+      try {
+        const dns = await this.api(`/domains/${d.name}/dns`);
+        for (const e of (dns.dnsEntries || []).filter(e => e.type === 'A' || e.type === 'AAAA')) {
+          results.push({ domain: e.name === '@' ? d.name : `${e.name}.${d.name}`, record_type: e.type, current_ip: e.content });
+        }
+      } catch {}
+    }
+    return results;
   }
 }

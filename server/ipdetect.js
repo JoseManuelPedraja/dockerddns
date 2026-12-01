@@ -1,6 +1,4 @@
 import fetch from 'node-fetch';
-import dns from 'dns';
-import https from 'https';
 import { config } from './config.js';
 
 const TIMEOUT = config.detectionTimeout;
@@ -33,21 +31,14 @@ const PROVIDERS = {
   }
 };
 
-const ipv4Agent = new https.Agent({
-  lookup: (hostname, opts, cb) => dns.lookup(hostname, { ...opts, family: 4 }, cb)
-});
-const ipv6Agent = new https.Agent({
-  lookup: (hostname, opts, cb) => dns.lookup(hostname, { ...opts, family: 6 }, cb)
-});
-
-async function fetchWithFamily(url, timeoutMs, family) {
+async function fetchWithTimeout(url, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const opts = { signal: controller.signal, headers: { 'User-Agent': 'DDNS-Panel/1.0' } };
-  if (family === 'v4') opts.agent = ipv4Agent;
-  else if (family === 'v6') opts.agent = ipv6Agent;
   try {
-    const res = await fetch(url, opts);
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'DDNS-Panel/1.0' }
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.text();
   } finally {
@@ -60,7 +51,7 @@ export async function detectIP(providerName = 'cloudflare', family = 'v4') {
   if (!provider) throw new Error(`Unknown IP provider: ${providerName}`);
   const url = provider[family];
   if (!url) throw new Error(`Provider ${providerName} does not support ${family}`);
-  const body = await fetchWithFamily(url, TIMEOUT, family);
+  const body = await fetchWithTimeout(url, TIMEOUT);
   const ip = provider.parse(body);
   if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
   if (family === 'v6' && !ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv4 for v6 request`);

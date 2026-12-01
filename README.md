@@ -7,7 +7,7 @@
 <p align="center">Full-featured web panel for managing Dynamic DNS with multiple providers.<br>Designed to run in Docker on low-power devices such as NanoPi, Raspberry Pi, OpenWrt routers, and servers.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.6-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.1.7-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
   <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Platforms">
   <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License">
@@ -146,6 +146,11 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 ---
 
 ## Changelog
+
+### v1.1.7
+- **Fix**: Global `dns.setDefaultResultOrder('ipv4first')` — fixes ALL outbound connections in Docker (IP detection, DoH, notifications)
+- **Fix**: Added `--dns-result-order=ipv4first` Node.js flag in Dockerfile as double safety
+- **Cleanup**: Removed custom HTTPS agents — no longer needed with global IPv4-first DNS
 
 ### v1.1.6
 - **Fix**: Force IPv4 DNS resolution for ALL IP detection providers (not just ifconfig/seeip) — fixes Docker IPv6 timeout issue

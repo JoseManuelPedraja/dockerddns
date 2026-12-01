@@ -1,10 +1,4 @@
 import fetch from 'node-fetch';
-import dns from 'dns';
-import https from 'https';
-
-const dohAgent = new https.Agent({
-  lookup: (hostname, opts, cb) => dns.lookup(hostname, { ...opts, family: 4 }, cb)
-});
 
 const RESOLVERS = [
   { name: 'Cloudflare', url: 'https://cloudflare-dns.com/dns-query' },
@@ -16,7 +10,6 @@ async function queryDoH(resolverUrl, domain, type = 'A') {
   const url = `${resolverUrl}?name=${encodeURIComponent(domain)}&type=${type}`;
   const res = await fetch(url, {
     headers: { 'Accept': 'application/dns-json' },
-    agent: dohAgent,
     signal: AbortSignal.timeout(8000)
   });
   if (!res.ok) return null;

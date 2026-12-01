@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../auth.js';
 import { db, encrypt, decrypt, addAuditLog, getSetting, setSetting } from '../database.js';
 import { createProvider, listProviderTypes } from '../providers/index.js';
-import { listIPProviders, detectIPWithFallback } from '../ipdetect.js';
+import { listIPProviders, detectIPWithFallback, testAllProviders } from '../ipdetect.js';
 import { getStatus, restartProvider, forceUpdateProvider, forceUpdateDomain } from '../ddns.js';
 import { listNotificationTypes, SENDERS } from '../notification/index.js';
 
@@ -36,6 +36,16 @@ router.get('/provider-types', (req, res) => {
 
 router.get('/ip-providers', (req, res) => {
   res.json(listIPProviders());
+});
+
+router.get('/ip/test-all', async (req, res) => {
+  try {
+    const family = req.query.family || 'v4';
+    const results = await testAllProviders(family);
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Providers CRUD

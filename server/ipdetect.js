@@ -69,6 +69,19 @@ export async function detectIPWithFallback(providerName = 'cloudflare', family =
   throw new Error('All IP detection providers failed');
 }
 
+export async function testAllProviders(family = 'v4') {
+  const results = [];
+  for (const name of Object.keys(PROVIDERS)) {
+    try {
+      const ip = await detectIP(name, family);
+      results.push({ provider: name, ok: true, ip });
+    } catch (err) {
+      results.push({ provider: name, ok: false, error: err.message || String(err) });
+    }
+  }
+  return results;
+}
+
 export function listIPProviders() {
   return Object.keys(PROVIDERS);
 }

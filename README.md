@@ -7,7 +7,7 @@
 <p align="center">Full-featured web panel for managing Dynamic DNS with multiple providers.<br>Designed to run in Docker on low-power devices such as NanoPi, Raspberry Pi, OpenWrt routers, and servers.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.7-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.1.8-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
   <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Platforms">
   <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License">
@@ -146,6 +146,10 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 ---
 
 ## Changelog
+
+### v1.1.8
+- **Fix**: Bypass Docker DNS relay — monkey-patch `dns.lookup` to use c-ares resolver with public DNS servers (8.8.8.8, 1.1.1.1) for all outbound connections
+- **Feature**: Diagnostic endpoint `GET /api/ip/test-all` returns detailed error per provider
 
 ### v1.1.7
 - **Fix**: Global `dns.setDefaultResultOrder('ipv4first')` — fixes ALL outbound connections in Docker (IP detection, DoH, notifications)

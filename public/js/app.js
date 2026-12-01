@@ -178,9 +178,16 @@ function closeModal() {
 }
 
 // === Time Format ===
+function utcDate(dateStr) {
+  if (!dateStr) return null;
+  let s = String(dateStr);
+  if (!/[Z+-]\d{0,4}$/.test(s)) s = s.replace(' ', 'T') + 'Z';
+  return new Date(s);
+}
+
 function timeAgo(dateStr) {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
+  const d = utcDate(dateStr);
+  if (!d) return '-';
   const diff = (Date.now() - d.getTime()) / 1000;
   if (diff < 60) return t('time.just_now');
   if (diff < 3600) return t('time.minutes_ago', { n: Math.floor(diff / 60) });
@@ -189,8 +196,9 @@ function timeAgo(dateStr) {
 }
 
 function formatDate(dateStr) {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleString();
+  const d = utcDate(dateStr);
+  if (!d) return '-';
+  return d.toLocaleString();
 }
 
 // === Render helpers ===

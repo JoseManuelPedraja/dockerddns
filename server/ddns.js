@@ -4,6 +4,7 @@ import { db, decrypt, encrypt, getSetting } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
 import { sendNotifications } from './notification/index.js';
+import { httpsGet } from './dnshelper.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -17,9 +18,9 @@ async function checkForUpdates() {
   const now = Date.now();
   if (latestRelease && now - lastUpdateCheck < UPDATE_CHECK_INTERVAL) return latestRelease;
   try {
-    const res = await fetch('https://api.github.com/repos/JoseManuelPedraja/dockerddns/releases/latest', {
-      headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'DockerDDNS' },
-      signal: AbortSignal.timeout(5000)
+    const res = await httpsGet('https://api.github.com/repos/JoseManuelPedraja/dockerddns/releases/latest', {
+      headers: { 'Accept': 'application/vnd.github.v3+json' },
+      timeout: 5000
     });
     if (res.ok) {
       const data = await res.json();

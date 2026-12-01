@@ -3,7 +3,7 @@ import { fetchResolved } from './dnshelper.js';
 const RESOLVERS = [
   { name: 'Cloudflare', url: 'https://cloudflare-dns.com/dns-query' },
   { name: 'Google', url: 'https://dns.google/resolve' },
-  { name: 'Quad9', url: 'https://dns.quad9.net/dns-query' }
+  { name: 'AdGuard', url: 'https://dns.adguard-dns.com/resolve' }
 ];
 
 async function queryDoH(resolverUrl, domain, type = 'A') {

@@ -7,7 +7,7 @@
 <p align="center">Full-featured web panel for managing Dynamic DNS with multiple providers.<br>Designed to run in Docker on low-power devices such as NanoPi, Raspberry Pi, OpenWrt routers, and servers.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1.9-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.2.0-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
   <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Platforms">
   <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License">
@@ -24,8 +24,8 @@
 ## Features
 
 - **30 built-in DDNS providers** — Cloudflare, DuckDNS, No-IP, Dynu, FreeDNS, deSEC, GoDaddy, Namecheap, OVH, DonDNS, Strato, INWX, Infomaniak, Porkbun, Selfhost.de, ChangeIP, Hurricane Electric, Gandi, AWS Route 53, DigitalOcean, Hetzner, Netcup, TransIP, nsupdate, PowerDNS, Scaleway, Google Cloud DNS, NS1, LuaDNS, and Custom URL. [Full list →](https://github.com/JoseManuelPedraja/dockerddns/wiki/Providers)
-- **Dual-stack IP detection (A+AAAA)** — Simultaneous IPv4 and IPv6 with 5 detection providers and automatic fallback. Global IP provider selection from Settings with live test button
-- **Full web interface** — Dashboard with IP history, provider/domain/notification management, colored domain tags, DNS propagation check (server-side DoH), SSL certificate monitoring, domain editing, dark/light mode, 8 languages (EN, ES, FR, DE, PT, IT, ZH, JA), responsive, real-time WebSocket updates
+- **Dual-stack IP detection (A+AAAA)** — Simultaneous IPv4 and IPv6 with 5 detection providers and automatic fallback. Direct DNS resolution via c-ares (bypasses Docker DNS relay). Global IP provider selection from Settings with live test button
+- **Full web interface** — Dashboard with IP history, provider/domain/notification management, colored domain tags, DNS propagation check (server-side DoH via Cloudflare, Google, AdGuard), SSL certificate monitoring, domain editing, dark/light mode, 8 languages (EN, ES, FR, DE, PT, IT, ZH, JA), responsive, real-time WebSocket updates
 - **9 notification channels** — Telegram, Discord, Slack, Email (SMTP), ntfy, Webhook, Gotify, Pushover, Matrix
 - **REST API & Prometheus metrics** — Bearer token auth, OpenMetrics format at `/metrics`, Home Assistant integration ready
 - **Backup & restore** — Export/import all providers, domains, notifications and settings
@@ -147,6 +147,12 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 
 ## Changelog
 
+### v1.2.0
+- **Fix**: Rewrite DNS helper to use raw `https.request` instead of node-fetch — fixes ALL IP detection providers in Docker (ipify, icanhazip, ifconfig, seeip). Root cause: node-fetch v3 ignores the `agent` option for HTTPS
+- **Fix**: Replace Quad9 DoH resolver with AdGuard DNS — Quad9 requires HTTP/2 (unsupported by node-fetch) and doesn't support dns-json format
+- **Fix**: DNS propagation endpoint now uses centralized DoH resolver with c-ares DNS bypass
+- **Feature**: `httpsGet` and `fetchResolved` helpers use native Node.js HTTPS with c-ares pre-resolution (8.8.8.8/1.1.1.1), bypassing Docker DNS relay entirely
+
 ### v1.1.9
 - **Fix**: Remove broken dns.lookup monkey-patch that broke ALL DDNS updates (DuckDNS, Cloudflare, etc.)
 - **Fix**: New `fetchResolved` helper — resolves DNS via c-ares (8.8.8.8/1.1.1.1) before each request, passes resolved IP via per-request HTTPS agent. Only affects IP detection and DoH queries, not DDNS provider connections
@@ -191,7 +197,7 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 - **Feature**: Provider account name shown below badge in domains table
 
 ### v1.1.0
-- **Feature**: DNS propagation check via server-side DoH (Cloudflare, Google, Quad9)
+- **Feature**: DNS propagation check via server-side DoH (Cloudflare, Google, AdGuard)
 - **Feature**: Integrated modals for DNS propagation and SSL certificate results
 - **Feature**: Domain editing — modify domains inline without deleting/recreating
 - **Feature**: Colored domain tags with live preview in domain modal

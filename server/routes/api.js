@@ -7,6 +7,7 @@ import { getStatus, restartProvider, forceUpdateProvider, forceUpdateDomain } fr
 import { listNotificationTypes, SENDERS } from '../notification/index.js';
 
 import { checkCertificate } from '../sslcheck.js';
+import { checkPropagation } from '../dnscheck.js';
 import { generateApiToken, hashToken } from '../auth.js';
 
 const router = Router();
@@ -238,27 +239,7 @@ router.get('/domains/:id/check-propagation', async (req, res) => {
   const rtype = (d.record_type === 'A+AAAA' ? 'A' : d.record_type) || 'A';
   const expected = rtype === 'AAAA' ? d.current_ipv6 : d.current_ip;
 
-  const resolvers = [
-    { name: 'Cloudflare', url: `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(d.domain)}&type=${rtype}` },
-    { name: 'Google', url: `https://dns.google/resolve?name=${encodeURIComponent(d.domain)}&type=${rtype}` },
-    { name: 'Quad9', url: `https://dns.quad9.net:5053/dns-query?name=${encodeURIComponent(d.domain)}&type=${rtype}` }
-  ];
-  const dnsType = rtype === 'AAAA' ? 28 : 1;
-
-  const results = await Promise.allSettled(resolvers.map(async r => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
-    try {
-      const resp = await fetch(r.url, { headers: { Accept: 'application/dns-json' }, signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!resp.ok) return { resolver: r.name, ips: [], error: false };
-      const data = await resp.json();
-      const ips = (data.Answer || []).filter(a => a.type === dnsType).map(a => a.data);
-      return { resolver: r.name, ips, match: ips.includes(expected) };
-    } catch { clearTimeout(timer); return { resolver: r.name, ips: [], error: true }; }
-  }));
-
-  const checks = results.map(r => r.status === 'fulfilled' ? r.value : { resolver: '?', ips: [], error: true });
+  const checks = await checkPropagation(d.domain, expected, rtype);
   res.json({ domain: d.domain, expected: expected || null, type: rtype, results: checks });
 });
 

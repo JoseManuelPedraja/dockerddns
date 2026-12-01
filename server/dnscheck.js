@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+import { fetchResolved } from './dnshelper.js';
 
 const RESOLVERS = [
   { name: 'Cloudflare', url: 'https://cloudflare-dns.com/dns-query' },
@@ -8,7 +8,7 @@ const RESOLVERS = [
 
 async function queryDoH(resolverUrl, domain, type = 'A') {
   const url = `${resolverUrl}?name=${encodeURIComponent(domain)}&type=${type}`;
-  const res = await fetch(url, {
+  const res = await fetchResolved(url, {
     headers: { 'Accept': 'application/dns-json' },
     signal: AbortSignal.timeout(8000)
   });

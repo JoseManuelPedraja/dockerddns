@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+import { fetchResolved } from './dnshelper.js';
 import { config } from './config.js';
 
 const TIMEOUT = config.detectionTimeout;
@@ -31,32 +31,28 @@ const PROVIDERS = {
   }
 };
 
-async function fetchWithTimeout(url, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'DDNS-Panel/1.0' }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export async function detectIP(providerName = 'cloudflare', family = 'v4') {
   const provider = PROVIDERS[providerName];
   if (!provider) throw new Error(`Unknown IP provider: ${providerName}`);
   const url = provider[family];
   if (!url) throw new Error(`Provider ${providerName} does not support ${family}`);
-  const body = await fetchWithTimeout(url, TIMEOUT);
-  const ip = provider.parse(body);
-  if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
-  if (family === 'v6' && !ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv4 for v6 request`);
-  if (family === 'v4' && ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv6 for v4 request`);
-  return ip;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT);
+  try {
+    const res = await fetchResolved(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'DDNS-Panel/1.0' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = await res.text();
+    const ip = provider.parse(body);
+    if (!ip) throw new Error(`Failed to parse IP from ${providerName}`);
+    if (family === 'v6' && !ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv4 for v6 request`);
+    if (family === 'v4' && ip.includes(':')) throw new Error(`Provider ${providerName} returned IPv6 for v4 request`);
+    return ip;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function detectIPWithFallback(providerName = 'cloudflare', family = 'v4') {

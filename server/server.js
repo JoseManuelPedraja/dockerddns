@@ -1,16 +1,6 @@
 import dns from 'dns';
-import net from 'net';
 dns.setDefaultResultOrder('ipv4first');
 dns.setServers(['8.8.8.8', '1.1.1.1']);
-const _lookup = dns.lookup.bind(dns);
-dns.lookup = function(hostname, opts, cb) {
-  if (typeof opts === 'function') { cb = opts; opts = {}; }
-  if (net.isIP(hostname)) return _lookup(hostname, opts, cb);
-  dns.resolve4(hostname, (err, addrs) => {
-    if (!err && addrs?.length) return cb(null, addrs[0], 4);
-    _lookup(hostname, opts, cb);
-  });
-};
 
 import express from 'express';
 import { createServer } from 'http';

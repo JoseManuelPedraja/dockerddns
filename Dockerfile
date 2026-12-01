@@ -32,7 +32,7 @@ EXPOSE 3000
 VOLUME ["/app/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3000/health || exit 1
+  CMD wget -qO- http://localhost:${DDNS_PORT}/health || exit 1
 
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "--dns-result-order=ipv4first", "server/server.js"]

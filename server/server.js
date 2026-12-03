@@ -16,7 +16,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
 import { config } from './config.js';
-import { db, initDatabase, getSetting } from './database.js';
+import { db, initDatabase, getSetting, purgeLogs, isNewEncryptionKey } from './database.js';
 import { startAllProviders, setSocketIO } from './ddns.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
@@ -49,7 +49,8 @@ app.use(helmet({
     }
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginResourcePolicy: { policy: 'same-site' }
+  crossOriginResourcePolicy: { policy: 'same-site' },
+  hsts: TRUST_PROXY ? { maxAge: 15552000, includeSubDomains: true } : false
 }));
 
 app.get('/metrics', async (req, res) => {
@@ -171,10 +172,29 @@ async function start() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   } catch { /* may already exist or no permissions */ }
 
+  const dbPath = resolve(DATA_DIR, 'ddns.db');
+  const dbExisted = fs.existsSync(dbPath);
+
   await initDatabase();
-  console.log(`[DB] Database initialized (${config.dbType})`);
+
+  if (dbExisted) {
+    const providers = await db('providers').count('* as c').first();
+    if (providers?.c > 0) {
+      if (isNewEncryptionKey()) {
+        console.error('[SECURITY] ⚠ ENCRYPTION KEY LOST — existing providers found but encryption key is new.');
+        console.error('[SECURITY]   Provider credentials will be unreadable. Check your /app/data volume mount.');
+        console.error('[SECURITY]   Set DDNS_ENCRYPTION_KEY env var or restore .enc_key from backup.');
+      }
+      console.log(`[DB] Database loaded — ${providers.c} provider(s) found`);
+    }
+  } else {
+    console.log('[DB] New database created');
+  }
 
   await startAllProviders();
+
+  purgeLogs().catch(() => {});
+  setInterval(() => purgeLogs().catch(() => {}), 24 * 60 * 60 * 1000);
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[DDNS Panel] Running on http://0.0.0.0:${PORT}`);

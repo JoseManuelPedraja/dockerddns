@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+
 import { DDNSProvider } from './base.js';
 
 export class HEProvider extends DDNSProvider {

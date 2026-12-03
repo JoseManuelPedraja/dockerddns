@@ -1,5 +1,5 @@
 import { db, decrypt } from '../database.js';
-import fetch from 'node-fetch';
+
 import nodemailer from 'nodemailer';
 
 async function sendTelegram(config, title, message) {

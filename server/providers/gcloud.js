@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+
 import { createSign } from 'crypto';
 import { DDNSProvider } from './base.js';
 

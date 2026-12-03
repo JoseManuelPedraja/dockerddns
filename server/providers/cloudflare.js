@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+
 import { DDNSProvider } from './base.js';
 
 const API = 'https://api.cloudflare.com/client/v4';

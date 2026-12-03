@@ -1,5 +1,4 @@
 import { readFileSync } from 'fs';
-import fetch from 'node-fetch';
 import { db, decrypt, encrypt, getSetting } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
@@ -13,6 +12,9 @@ let io = null;
 let latestRelease = null;
 let lastUpdateCheck = 0;
 const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+
+let cachedIP = { v4: null, v6: null, ts: 0 };
+const IP_CACHE_TTL = 60000;
 
 async function checkForUpdates() {
   const now = Date.now();
@@ -44,11 +46,6 @@ async function addLog(domainId, providerId, domain, providerName, action, oldIp,
     domain, provider_name: providerName,
     action, old_ip: oldIp, new_ip: newIp, status, message
   });
-  const days = parseInt(await getSetting('log_retention_days', '90')) || 0;
-  if (days > 0) {
-    const cutoff = new Date(Date.now() - days * 86400000).toISOString();
-    await db('update_logs').where('created_at', '<', cutoff).del();
-  }
 }
 
 async function updateSingleRecord(provider, providerRow, domainRow, recordType, family) {
@@ -219,15 +216,23 @@ export async function getStatus() {
   const domains = await db('domains');
   const ipProviders = ['cloudflare', 'ipify', 'icanhazip', 'ifconfig', 'seeip'];
 
-  const ipProvider = await getSetting('ip_provider') || 'cloudflare';
-  const [v4Result, v6Result] = await Promise.allSettled([
-    detectIPWithFallback(ipProvider, 'v4'),
-    detectIPWithFallback(ipProvider, 'v6')
-  ]);
+  const now = Date.now();
+  if (now - cachedIP.ts > IP_CACHE_TTL) {
+    const ipProvider = await getSetting('ip_provider') || 'cloudflare';
+    const [v4Result, v6Result] = await Promise.allSettled([
+      detectIPWithFallback(ipProvider, 'v4'),
+      detectIPWithFallback(ipProvider, 'v6')
+    ]);
+    cachedIP = {
+      v4: v4Result.status === 'fulfilled' ? v4Result.value.ip : null,
+      v6: v6Result.status === 'fulfilled' ? v6Result.value.ip : null,
+      ts: now
+    };
+  }
 
   return {
-    current_ipv4: v4Result.status === 'fulfilled' ? v4Result.value.ip : null,
-    current_ipv6: v6Result.status === 'fulfilled' ? v6Result.value.ip : null,
+    current_ipv4: cachedIP.v4,
+    current_ipv6: cachedIP.v6,
     providers: providers.map(p => ({
       ...p,
       domains: domains.filter(d => d.provider_id === p.id),

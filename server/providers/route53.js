@@ -1,4 +1,4 @@
-import fetch from 'node-fetch';
+
 import { createHmac, createHash } from 'crypto';
 import { DDNSProvider } from './base.js';
 

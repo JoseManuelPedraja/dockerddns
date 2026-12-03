@@ -34,7 +34,7 @@ const db = knex({
   client: DB_TYPE === 'postgres' ? 'pg' : DB_TYPE === 'mysql' || DB_TYPE === 'mariadb' ? 'mysql2' : 'better-sqlite3',
   connection: getConnection(),
   useNullAsDefault: true,
-  pool: DB_TYPE === 'sqlite' ? { min: 1, max: 1, afterCreate(conn, cb) { conn.pragma('journal_mode = WAL'); cb(null, conn); } } : { min: 0, max: 5 }
+  pool: DB_TYPE === 'sqlite' ? { min: 1, max: 1, afterCreate(conn, cb) { conn.pragma('journal_mode = WAL'); conn.pragma('synchronous = NORMAL'); conn.pragma('cache_size = -2000'); conn.pragma('mmap_size = 0'); cb(null, conn); } } : { min: 0, max: 5 }
 });
 
 const ENC_KEY_HEX = config.encryptionKey;
@@ -53,6 +53,9 @@ function getEncKey() {
 }
 
 let _encKey = null;
+let _encKeyIsNew = false;
+export function isNewEncryptionKey() { return _encKeyIsNew; }
+
 async function encKey() {
   if (_encKey) return _encKey;
   if (ENC_KEY_HEX && ENC_KEY_HEX.length === 64) {
@@ -63,6 +66,7 @@ async function encKey() {
       _encKey = fs.readFileSync(keyPath);
     } catch {
       _encKey = crypto.randomBytes(32);
+      _encKeyIsNew = true;
       fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.writeFileSync(keyPath, _encKey, { mode: 0o600 });
     }
@@ -243,9 +247,13 @@ export async function setSetting(key, value) {
 
 export async function addAuditLog(userId, action, detail, ip) {
   await db('audit_log').insert({ user_id: userId, action, detail, ip });
+}
+
+export async function purgeLogs() {
   const days = parseInt(await getSetting('log_retention_days', '90')) || 0;
   if (days > 0) {
     const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+    await db('update_logs').where('created_at', '<', cutoff).del();
     await db('audit_log').where('created_at', '<', cutoff).del();
     await db('ip_history').where('changed_at', '<', cutoff).del();
   }

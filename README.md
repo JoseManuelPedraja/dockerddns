@@ -7,7 +7,7 @@
 <p align="center">Full-featured web panel for managing Dynamic DNS with multiple providers.<br>Designed to run in Docker on low-power devices such as NanoPi, Raspberry Pi, OpenWrt routers, and servers.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.2.0-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.2.1-blue" alt="Version">
   <img src="https://img.shields.io/badge/docker-ready-blue?logo=docker" alt="Docker">
   <img src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-green" alt="Platforms">
   <img src="https://img.shields.io/badge/license-GPL--2.0-blue" alt="License">
@@ -146,6 +146,19 @@ Full documentation is available in the **[Wiki](https://github.com/JoseManuelPed
 ---
 
 ## Changelog
+
+### v1.2.1
+- **Optimization**: Remove `node-fetch` dependency — use Node 20 built-in `fetch` (~1.5 MB saved)
+- **Optimization**: Remove unused `prom-client` dependency (~2 MB saved)
+- **Optimization**: SQLite pragmas for low-memory devices (`cache_size=2MB`, `synchronous=NORMAL`, `mmap_size=0`)
+- **Optimization**: Skip `mysql2`/`pg` optional deps in Docker image (`--no-optional`)
+- **Optimization**: Minified frontend JS/CSS via terser + csso in Docker build
+- **Optimization**: Cache IP detection in dashboard (60s TTL) — no external HTTP calls on every page load
+- **Optimization**: Log retention purge moved to daily timer instead of on every log insert
+- **Feature**: Password visibility toggle (eye icon) on login, setup, change password, and disable 2FA forms
+- **Fix**: Disable HSTS header when not behind a reverse proxy — allows plain HTTP on local networks
+- **Fix**: Provider count badge visible on mobile (was clipped by overflow:hidden)
+- **Fix**: Detect lost encryption key on startup and warn before overwriting provider credentials
 
 ### v1.2.0
 - **Fix**: Rewrite DNS helper to use raw `https.request` instead of node-fetch — fixes ALL IP detection providers in Docker (ipify, icanhazip, ifconfig, seeip). Root cause: node-fetch v3 ignores the `agent` option for HTTPS

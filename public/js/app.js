@@ -1,7 +1,7 @@
 (function() {
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
@@ -33,6 +33,8 @@ const SVG_ICONS = {
   externalLink: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
   edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
   arrowUp: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+  eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
 };
 function icon(name, size) {
   const svg = SVG_ICONS[name] || '';
@@ -201,6 +203,26 @@ function formatDate(dateStr) {
   return d.toLocaleString();
 }
 
+function passwordField(id, label, autocomplete = 'current-password') {
+  return `<div class="form-group"><label class="form-label">${label}</label>
+    <div style="position:relative">
+      <input class="form-input" id="${id}" type="password" autocomplete="${autocomplete}" style="padding-right:40px">
+      <button type="button" class="pw-toggle" data-target="${id}" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);padding:4px">${icon('eye')}</button>
+    </div></div>`;
+}
+
+function bindPasswordToggles(container) {
+  (container || document).querySelectorAll('.pw-toggle').forEach(btn => {
+    btn.onclick = () => {
+      const inp = document.getElementById(btn.dataset.target);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? icon('eyeOff') : icon('eye');
+    };
+  });
+}
+
 // === Render helpers ===
 function statusBadge(status) {
   const map = { ok: 'ok', error: 'error', pending: 'pending', disabled: 'disabled' };
@@ -261,14 +283,13 @@ function renderSetup() {
       <div class="login-body">
         <div class="form-group"><label class="form-label">${t('auth.username')}</label>
           <input class="form-input" id="setup-user" type="text" autocomplete="username"></div>
-        <div class="form-group"><label class="form-label">${t('auth.password')}</label>
-          <input class="form-input" id="setup-pass" type="password" autocomplete="new-password"></div>
-        <div class="form-group"><label class="form-label">${t('setup.confirm_password')}</label>
-          <input class="form-input" id="setup-pass2" type="password" autocomplete="new-password"></div>
+        ${passwordField('setup-pass', t('auth.password'), 'new-password')}
+        ${passwordField('setup-pass2', t('setup.confirm_password'), 'new-password')}
         <button class="btn btn-primary" id="setup-btn">${t('setup.create')}</button>
       </div>
     </div>
   </div>`;
+  bindPasswordToggles();
 
   $('#setup-btn').onclick = async () => {
     const user = $('#setup-user').value.trim();
@@ -299,8 +320,7 @@ function renderLogin() {
       <div class="login-body">
         <div class="form-group"><label class="form-label">${t('auth.username')}</label>
           <input class="form-input" id="login-user" type="text" autocomplete="username"></div>
-        <div class="form-group"><label class="form-label">${t('auth.password')}</label>
-          <input class="form-input" id="login-pass" type="password" autocomplete="current-password"></div>
+        ${passwordField('login-pass', t('auth.password'), 'current-password')}
         <div class="form-group" id="totp-group" style="display:none"><label class="form-label">${t('auth.totp_code')}</label>
           <input class="form-input" id="login-totp" type="text" maxlength="6" autocomplete="one-time-code" inputmode="numeric"></div>
         <button class="btn btn-primary" id="login-btn">${t('auth.login')}</button>
@@ -311,6 +331,7 @@ function renderLogin() {
       </div>
     </div>
   </div>`;
+  bindPasswordToggles();
 
   async function doLogin() {
     const user = $('#login-user').value.trim();
@@ -1474,15 +1495,13 @@ async function loadAuditLog() {
 
 function showChangePasswordModal() {
   const html = `
-    <div class="form-group"><label class="form-label">${t('settings.current_password')}</label>
-      <input class="form-input" id="cur-pass" type="password"></div>
-    <div class="form-group"><label class="form-label">${t('settings.new_password')}</label>
-      <input class="form-input" id="new-pass" type="password"></div>
-    <div class="form-group"><label class="form-label">${t('settings.confirm_new_password')}</label>
-      <input class="form-input" id="new-pass2" type="password"></div>`;
+    ${passwordField('cur-pass', t('settings.current_password'), 'current-password')}
+    ${passwordField('new-pass', t('settings.new_password'), 'new-password')}
+    ${passwordField('new-pass2', t('settings.confirm_new_password'), 'new-password')}`;
   const modal = showModal(t('settings.change_password'), html,
     `<button class="btn" onclick="window.__closeModal()">${t('common.cancel')}</button>
      <button class="btn btn-primary" id="pass-save">${t('common.save')}</button>`);
+  bindPasswordToggles(modal);
   modal.querySelector('#pass-save').onclick = async () => {
     const cur = modal.querySelector('#cur-pass').value;
     const np = modal.querySelector('#new-pass').value;
@@ -1518,11 +1537,11 @@ function showSetup2FAModal() {
 
 function showDisable2FAModal() {
   const html = `<p>${t('settings.disable_2fa_confirm')}</p>
-    <div class="form-group" style="margin-top:12px"><label class="form-label">${t('auth.password')}</label>
-      <input class="form-input" id="dis-pass" type="password"></div>`;
+    ${passwordField('dis-pass', t('auth.password'), 'current-password')}`;
   const modal = showModal(t('settings.disable_2fa'), html,
     `<button class="btn" onclick="window.__closeModal()">${t('common.cancel')}</button>
      <button class="btn btn-danger" id="dis-2fa">${t('settings.disable_2fa')}</button>`);
+  bindPasswordToggles(modal);
   modal.querySelector('#dis-2fa').onclick = async () => {
     try {
       await api('/auth/totp/disable', { method: 'POST', body: { password: modal.querySelector('#dis-pass').value } });

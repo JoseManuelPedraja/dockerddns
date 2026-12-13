@@ -134,6 +134,17 @@ jobs:
             docker buildx imagetools create -t "${TARGET}:${tag}" "${SOURCE}:${tag}"
           done
 
+      - name: Checkout for README
+        uses: actions/checkout@v4
+
+      - name: Update Docker Hub description
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/dockerddns
+          readme-filepath: ./DOCKERHUB_README.md
+
       - name: Inspect image
         run: |
           docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}

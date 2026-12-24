@@ -46,6 +46,7 @@
     "days": "days",
     "update_available": "Update available",
     "current": "current",
+    "update_how": "To update, in the folder of the panel:",
     "no_ipv6": "IPv6 not available"
   },
   "providers": {

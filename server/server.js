@@ -21,6 +21,7 @@ import { startAllProviders, setSocketIO } from './ddns.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
 import { getMetrics } from './metrics.js';
+import { startUpdateChecks } from './updates.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -195,6 +196,8 @@ async function start() {
 
   purgeLogs().catch(() => {});
   setInterval(() => purgeLogs().catch(() => {}), 24 * 60 * 60 * 1000);
+
+  startUpdateChecks();
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[DDNS Panel] Running on http://0.0.0.0:${PORT}`);

@@ -46,6 +46,7 @@
     "days": "jours",
     "update_available": "Mise à jour disponible",
     "current": "actuelle",
+    "update_how": "Pour mettre à jour, dans le dossier du panneau :",
     "no_ipv6": "IPv6 non disponible"
   },
   "providers": {

@@ -3,36 +3,15 @@ import { db, dbTime, decrypt, getSetting } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
 import { sendNotifications } from './notification/index.js';
-import { httpsGet } from './dnshelper.js';
+import { getUpdate } from './updates.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const timers = new Map();
 let io = null;
-let latestRelease = null;
-let lastUpdateCheck = 0;
-const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 
 let cachedIP = { v4: null, v6: null, ts: 0 };
 const IP_CACHE_TTL = 60000;
-
-async function checkForUpdates() {
-  const now = Date.now();
-  if (latestRelease && now - lastUpdateCheck < UPDATE_CHECK_INTERVAL) return latestRelease;
-  try {
-    const res = await httpsGet('https://api.github.com/repos/JoseManuelPedraja/dockerddns/releases/latest', {
-      headers: { 'Accept': 'application/vnd.github.v3+json' },
-      timeout: 5000
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const latest = (data.tag_name || '').replace(/^v/, '');
-      latestRelease = { version: latest, url: data.html_url, published: data.published_at };
-      lastUpdateCheck = now;
-    }
-  } catch { /* silent — don't block status */ }
-  return latestRelease;
-}
 
 export function setSocketIO(socketIO) { io = socketIO; }
 
@@ -244,6 +223,6 @@ export async function getStatus() {
     error_domains: domains.filter(d => d.status === 'error').length,
     ip_providers: ipProviders,
     version: pkg.version,
-    update: await checkForUpdates()
+    update: getUpdate()
   };
 }

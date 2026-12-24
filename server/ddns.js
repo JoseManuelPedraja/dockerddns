@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { db, decrypt, encrypt, getSetting } from './database.js';
+import { db, dbTime, decrypt, getSetting } from './database.js';
 import { detectIPWithFallback } from './ipdetect.js';
 import { createProvider } from './providers/index.js';
 import { sendNotifications } from './notification/index.js';
@@ -73,7 +73,7 @@ async function updateDomain(providerRow, domainRow) {
       if (results[0].status === 'rejected') errors.push(`A: ${results[0].reason.message}`);
       if (results[1].status === 'rejected') errors.push(`AAAA: ${results[1].reason.message}`);
 
-      const dbUpdate = { status: errors.length ? 'error' : 'ok', last_updated: new Date().toISOString() };
+      const dbUpdate = { status: errors.length ? 'error' : 'ok', last_updated: dbTime() };
       if (v4) dbUpdate.current_ip = v4.ip;
       if (v6) dbUpdate.current_ipv6 = v6.ip;
       if (errors.length) dbUpdate.last_error = errors.join('; ').slice(0, 500);
@@ -120,7 +120,7 @@ async function updateDomain(providerRow, domainRow) {
     const result = await provider.update(domainRow.domain, ip, domainRow.record_type);
 
     await db('domains').where({ id: domainRow.id }).update({
-      current_ip: ip, status: 'ok', last_error: null, last_updated: new Date().toISOString()
+      current_ip: ip, status: 'ok', last_error: null, last_updated: dbTime()
     });
 
     if (result.changed) {
@@ -140,7 +140,7 @@ async function updateDomain(providerRow, domainRow) {
   } catch (err) {
     const msg = err.message || 'Unknown error';
     await db('domains').where({ id: domainRow.id }).update({
-      status: 'error', last_error: msg.slice(0, 500), last_updated: new Date().toISOString()
+      status: 'error', last_error: msg.slice(0, 500), last_updated: dbTime()
     });
     await addLog(domainRow.id, providerRow.id, domainRow.domain, providerRow.name,
       'update', null, null, 'error', msg);
@@ -190,7 +190,7 @@ export async function startAllProviders() {
 
 export async function restartProvider(providerId) {
   const p = await db('providers').where({ id: providerId }).first();
-  if (!p) return;
+  if (!p) return stopProvider(providerId);
   if (p.enabled) scheduleProvider(p.id, p.update_interval || 300);
   else stopProvider(p.id);
 }

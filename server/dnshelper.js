@@ -1,5 +1,6 @@
 import dns from 'dns/promises';
 import https from 'https';
+import { isIP } from 'net';
 
 export function httpsGet(urlStr, options = {}) {
   return new Promise((resolve, reject) => {
@@ -12,7 +13,7 @@ export function httpsGet(urlStr, options = {}) {
       path: parsed.pathname + parsed.search,
       method: 'GET',
       headers: { 'User-Agent': 'DDNS-Panel/1.0', ...options.headers },
-      servername: hostname,
+      ...(isIP(hostname) ? {} : { servername: hostname }),
       timeout: options.timeout || 10000
     };
 
@@ -43,10 +44,10 @@ export function httpsGet(urlStr, options = {}) {
 export async function fetchResolved(urlStr, options = {}) {
   const parsed = new URL(urlStr);
   const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
-  const isIP = /^\d+\.\d+\.\d+\.\d+$/.test(hostname) || hostname.includes(':');
+  const literal = isIP(hostname) !== 0;
 
   let connectHost = hostname;
-  if (!isIP) {
+  if (!literal) {
     try {
       const addrs = await dns.resolve4(hostname);
       if (addrs?.length) connectHost = addrs[0];
@@ -64,7 +65,7 @@ export async function fetchResolved(urlStr, options = {}) {
         'User-Agent': 'DDNS-Panel/1.0',
         ...options.headers
       },
-      servername: hostname,
+      ...(isIP(hostname) ? {} : { servername: hostname }),
       timeout: options.timeout || 10000
     };
 

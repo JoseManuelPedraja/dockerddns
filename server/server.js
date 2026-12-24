@@ -8,8 +8,8 @@ import { Server } from 'socket.io';
 import session from 'express-session';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import ConnectSessionKnex from 'connect-session-knex';
+import { rateLimit } from 'express-rate-limit';
+import { ConnectSessionKnexStore } from 'connect-session-knex';
 import fs from 'fs';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -83,9 +83,13 @@ app.use('/locales', express.static(join(__dirname, '..', 'locales'), { maxAge: '
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+// Express 5 leaves req.body undefined when a request has no body
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 
-const KnexSessionStore = ConnectSessionKnex(session);
-const sessionStore = new KnexSessionStore({ knex: db, tablename: 'sessions', createtable: true });
+const sessionStore = new ConnectSessionKnexStore({ knex: db, tablename: 'sessions', createtable: true });
 
 const sessionMiddleware = session({
   store: sessionStore,
@@ -143,7 +147,7 @@ app.get('/status', (req, res) => {
   res.sendFile(join(__dirname, '..', 'public', 'status.html'));
 });
 
-app.get('*', (req, res) => {
+app.get('/{*path}', (req, res) => {
   res.sendFile(join(__dirname, '..', 'public', 'index.html'));
 });
 
@@ -164,10 +168,6 @@ io.on('connection', socket => {
 setSocketIO(io);
 
 async function start() {
-  if (SESSION_SECRET.startsWith('change-me-')) {
-    console.warn('[SECURITY] ⚠ Using auto-generated session secret. Set DDNS_SESSION_SECRET for persistent sessions.');
-  }
-
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   } catch { /* may already exist or no permissions */ }

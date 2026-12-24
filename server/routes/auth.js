@@ -13,7 +13,7 @@ router.post('/setup', async (req, res) => {
   if (await isSetupComplete()) return res.status(400).json({ error: 'Setup already complete' });
   const { username, password } = req.body;
   if (!username || !password) return res.status(400).json({ error: 'Username and password required' });
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
   const id = await createUser(username, password);
   req.session.userId = id;
   req.session.username = username;
@@ -53,7 +53,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
   const user = await db('users').where({ id: req.session.userId }).first();
   const valid = await verifyPassword(user.username, current_password);
   if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
-  if (new_password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  if (typeof new_password !== 'string' || new_password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
   await changePassword(req.session.userId, new_password);
   await addAuditLog(req.session.userId, 'password_change', 'Password changed', req.ip);
   res.json({ success: true });

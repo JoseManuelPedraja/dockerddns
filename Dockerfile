@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:25-alpine AS builder
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -6,14 +6,14 @@ RUN npm ci --omit=dev --ignore-scripts && \
     npm rebuild better-sqlite3 && \
     npm cache clean --force
 
-FROM node:24-alpine AS minifier
+FROM node:25-alpine AS minifier
 RUN npm install -g terser csso-cli
 WORKDIR /src
 COPY public/ ./public/
 RUN terser public/js/app.js -c -o public/js/app.js && \
     csso public/css/app.css -o public/css/app.css
 
-FROM node:24-alpine
+FROM node:25-alpine
 RUN apk add --no-cache tini && \
     addgroup -g 1001 -S ddns && \
     adduser -u 1001 -S ddns -G ddns

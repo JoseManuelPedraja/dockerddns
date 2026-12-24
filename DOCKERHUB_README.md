@@ -72,7 +72,7 @@ Open `http://your-ip:3000` and complete the setup wizard.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DDNS_PORT` | `3000` | Web panel port |
-| `DDNS_SESSION_SECRET` | (required) | Session signing secret |
+| `DDNS_SESSION_SECRET` | auto-generated | Session signing secret (kept in the data volume when not set) |
 | `DDNS_DATA_DIR` | `/app/data` | Data directory path |
 | `DDNS_DB_TYPE` | `sqlite` | Database: `sqlite`, `mysql`, `postgres` |
 

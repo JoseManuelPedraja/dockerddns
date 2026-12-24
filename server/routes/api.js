@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
-import { db, encrypt, decrypt, addAuditLog, getSetting, setSetting } from '../database.js';
+import { db, dbTime, insertRow, encrypt, decrypt, addAuditLog, getSetting, setSetting } from '../database.js';
 import { createProvider, listProviderTypes } from '../providers/index.js';
 import { listIPProviders, detectIPWithFallback, testAllProviders } from '../ipdetect.js';
 import { getStatus, restartProvider, forceUpdateProvider, forceUpdateDomain } from '../ddns.js';
@@ -19,7 +19,7 @@ router.get('/status', async (req, res) => {
   res.json(status);
 });
 
-router.get('/ip/detect/:family?', async (req, res) => {
+router.get('/ip/detect{/:family}', async (req, res) => {
   try {
     const family = req.params.family || 'v4';
     const provider = req.query.provider || 'cloudflare';
@@ -68,7 +68,7 @@ router.post('/providers', async (req, res) => {
   }
 
   const credEnc = encrypt(JSON.stringify(credentials));
-  const [id] = await db('providers').insert({
+  const id = await insertRow('providers', {
     user_id: req.session.userId, type, name,
     credentials_enc: credEnc,
     update_interval: update_interval || 300,
@@ -99,7 +99,7 @@ router.put('/providers/:id', async (req, res) => {
     }
     updates.credentials_enc = encrypt(JSON.stringify(req.body.credentials));
   }
-  updates.updated_at = new Date().toISOString();
+  updates.updated_at = dbTime();
 
   await db('providers').where({ id: req.params.id }).update(updates);
   await restartProvider(parseInt(req.params.id));
@@ -153,7 +153,7 @@ router.post('/domains', async (req, res) => {
   const p = await db('providers').where({ id: provider_id, user_id: req.session.userId }).first();
   if (!p) return res.status(404).json({ error: 'Provider not found' });
 
-  const [id] = await db('domains').insert({
+  const id = await insertRow('domains', {
     provider_id, domain: domain.toLowerCase().trim(),
     record_type: record_type || 'A',
     proxied: proxied || false,
@@ -174,7 +174,7 @@ router.post('/domains/bulk', async (req, res) => {
 
   const ids = [];
   for (const d of domains) {
-    const [id] = await db('domains').insert({
+    const id = await insertRow('domains', {
       provider_id,
       domain: (d.domain || d).toLowerCase().trim(),
       record_type: d.record_type || 'A',
@@ -248,7 +248,7 @@ router.get('/logs', async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit || '100'), 500);
   const offset = parseInt(req.query.offset || '0');
   const logs = await db('update_logs').orderBy('created_at', 'desc').limit(limit).offset(offset);
-  const total = (await db('update_logs').count('id as c').first()).c;
+  const total = Number((await db('update_logs').count('id as c').first()).c);
   res.json({ logs, total });
 });
 
@@ -272,7 +272,7 @@ router.post('/notifications', async (req, res) => {
   const { type, name, config, on_ip_change, on_error, on_restore } = req.body;
   if (!type || !name || !config) return res.status(400).json({ error: 'Missing fields' });
   const configEnc = encrypt(JSON.stringify(config));
-  const [id] = await db('notifications').insert({
+  const id = await insertRow('notifications', {
     type, name, config_enc: configEnc,
     on_ip_change: on_ip_change !== false,
     on_error: on_error !== false,
@@ -352,6 +352,9 @@ router.get('/backup', async (req, res) => {
   });
 });
 
+// Backups made on SQLite or MariaDB carry 0/1 instead of false/true
+const flag = (value, fallback) => (value === undefined || value === null ? fallback : Boolean(value));
+
 router.post('/restore', async (req, res) => {
   const data = req.body;
   if (!data?.version || !data.providers) return res.status(400).json({ error: 'Invalid backup file' });
@@ -359,20 +362,20 @@ router.post('/restore', async (req, res) => {
   for (const p of data.providers || []) {
     const existing = await db('providers').where({ name: p.name, user_id: req.session.userId }).first();
     if (existing) continue;
-    const [id] = await db('providers').insert({ user_id: req.session.userId, type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval || 300, ipv4_enabled: p.ipv4_enabled !== false, ipv6_enabled: p.ipv6_enabled || false, enabled: p.enabled !== false });
+    const id = await insertRow('providers', { user_id: req.session.userId, type: p.type, name: p.name, credentials_enc: p.credentials_enc, update_interval: p.update_interval || 300, ipv4_enabled: flag(p.ipv4_enabled, true), ipv6_enabled: flag(p.ipv6_enabled, false), enabled: flag(p.enabled, true) });
     imported.providers++;
     const providerDomains = (data.domains || []).filter(d => d.provider_name === p.name);
     for (const d of providerDomains) {
       const existingDom = await db('domains').where({ domain: d.domain, provider_id: id }).first();
       if (existingDom) continue;
-      await db('domains').insert({ provider_id: id, domain: d.domain, record_type: d.record_type || 'A', proxied: d.proxied || false, ttl: d.ttl || 1, enabled: d.enabled !== false });
+      await db('domains').insert({ provider_id: id, domain: d.domain, record_type: d.record_type || 'A', proxied: flag(d.proxied, false), ttl: d.ttl || 1, enabled: flag(d.enabled, true), tags: d.tags || '' });
       imported.domains++;
     }
   }
   for (const n of data.notifications || []) {
     const existing = await db('notifications').where({ name: n.name, type: n.type }).first();
     if (existing) continue;
-    await db('notifications').insert({ type: n.type, name: n.name, config_enc: n.config_enc, on_ip_change: n.on_ip_change !== false, on_error: n.on_error !== false, on_restore: n.on_restore !== false, enabled: n.enabled !== false });
+    await db('notifications').insert({ type: n.type, name: n.name, config_enc: n.config_enc, on_ip_change: flag(n.on_ip_change, true), on_error: flag(n.on_error, true), on_restore: flag(n.on_restore, true), enabled: flag(n.enabled, true) });
     imported.notifications++;
   }
   for (const [key, value] of Object.entries(data.settings || {})) {
@@ -396,7 +399,7 @@ router.post('/api-tokens', async (req, res) => {
   if (!name) return res.status(400).json({ error: 'Name required' });
   const token = generateApiToken();
   const hash = hashToken(token);
-  const [id] = await db('api_tokens').insert({ user_id: req.session.userId, name, token_hash: hash, prefix: token.slice(0, 8) });
+  const id = await insertRow('api_tokens', { user_id: req.session.userId, name, token_hash: hash, prefix: token.slice(0, 8) });
   await addAuditLog(req.session.userId, 'token_create', `Created API token: ${name}`, req.ip);
   res.json({ id, token, name, prefix: token.slice(0, 8) });
 });
@@ -425,7 +428,7 @@ router.get('/domains/:id/ssl', async (req, res) => {
 // IP History
 router.get('/ip-history', async (req, res) => {
   const { domain_id, days } = req.query;
-  const cutoff = new Date(Date.now() - (parseInt(days) || 30) * 86400000).toISOString();
+  const cutoff = dbTime(Date.now() - (parseInt(days) || 30) * 86400000);
   let q = db('ip_history').where('changed_at', '>=', cutoff).orderBy('changed_at', 'desc').limit(500);
   if (domain_id) q = q.where({ domain_id: parseInt(domain_id) });
   const history = await q;

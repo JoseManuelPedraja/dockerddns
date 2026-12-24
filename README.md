@@ -83,7 +83,7 @@ Recommendations:
 
 1. **Keep it on your local network** — bind to `127.0.0.1:3000` or a Docker internal network, never on a public interface
 2. **Use a VPN** if you need remote access (WireGuard, Tailscale, etc.)
-3. **Set `DDNS_SESSION_SECRET`** — a random 32+ character string; without it, sessions reset on every restart
+3. **Set `DDNS_SESSION_SECRET`** (optional) — a random 32+ character string; without it, one is generated and kept in the data volume
 4. **Enable 2FA** — protects against credential stuffing
 5. **Use Docker Secrets** for sensitive values (`DDNS_SESSION_SECRET_FILE`, `DDNS_DB_PASS_FILE`)
 6. **Restrict `/metrics`** — set `DDNS_METRICS_TOKEN` to require `Bearer` auth for Prometheus scraping
@@ -98,7 +98,7 @@ For full hardening guide, see **[Security](https://github.com/JoseManuelPedraja/
 |---|---|---|
 | `DDNS_PORT` | `3000` | HTTP port |
 | `DDNS_DATA_DIR` | `/app/data` | Persistent data directory |
-| `DDNS_SESSION_SECRET` | auto-generated | Session signing key (set this!) |
+| `DDNS_SESSION_SECRET` | auto-generated | Session signing key (kept in the data volume when not set) |
 | `DDNS_DB_TYPE` | `sqlite` | `sqlite`, `mysql`, or `postgres` |
 | `DDNS_DB_HOST` | `localhost` | Database host |
 | `DDNS_DB_PORT` | auto | Database port |

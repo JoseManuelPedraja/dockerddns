@@ -1,19 +1,19 @@
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install --omit=dev --no-optional --ignore-scripts && \
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && \
     npm rebuild better-sqlite3 && \
     npm cache clean --force
 
-FROM node:20-alpine AS minifier
+FROM node:24-alpine AS minifier
 RUN npm install -g terser csso-cli
 WORKDIR /src
 COPY public/ ./public/
 RUN terser public/js/app.js -c -o public/js/app.js && \
     csso public/css/app.css -o public/css/app.css
 
-FROM node:20-alpine
+FROM node:24-alpine
 RUN apk add --no-cache tini && \
     addgroup -g 1001 -S ddns && \
     adduser -u 1001 -S ddns -G ddns
@@ -39,7 +39,7 @@ EXPOSE 3000
 VOLUME ["/app/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:${DDNS_PORT}/health || exit 1
+  CMD wget -qO- http://127.0.0.1:${DDNS_PORT}/health || exit 1
 
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "--dns-result-order=ipv4first", "server/server.js"]

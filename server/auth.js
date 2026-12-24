@@ -1,16 +1,16 @@
 import bcrypt from 'bcryptjs';
-import { db, encrypt, decrypt, addAuditLog } from './database.js';
+import { db, dbTime, insertRow, encrypt, decrypt } from './database.js';
 import * as OTPAuth from 'otpauth';
 
 const SALT_ROUNDS = 10;
 
 export async function createUser(username, password) {
   const hash = await bcrypt.hash(password, SALT_ROUNDS);
-  const [id] = await db('users').insert({ username, password_hash: hash });
-  return id;
+  return insertRow('users', { username, password_hash: hash });
 }
 
 export async function verifyPassword(username, password) {
+  if (typeof username !== 'string' || typeof password !== 'string') return null;
   const user = await db('users').where({ username }).first();
   if (!user) return null;
   const valid = await bcrypt.compare(password, user.password_hash);
@@ -49,7 +49,7 @@ export async function verifyTotp(userId, token) {
     period: 30,
     secret: OTPAuth.Secret.fromBase32(secretB32)
   });
-  const delta = totp.validate({ token, window: 1 });
+  const delta = totp.validate({ token: String(token || ''), window: 1 });
   return delta !== null;
 }
 
@@ -73,7 +73,7 @@ export async function requireAuth(req, res, next) {
     if (row) {
       req.session = req.session || {};
       req.session.userId = row.user_id;
-      db('api_tokens').where({ id: row.id }).update({ last_used: new Date().toISOString() }).catch(() => {});
+      db('api_tokens').where({ id: row.id }).update({ last_used: dbTime() }).catch(() => {});
       return next();
     }
   }
@@ -90,5 +90,5 @@ export function hashToken(token) {
 
 export async function isSetupComplete() {
   const count = await db('users').count('id as c').first();
-  return count.c > 0;
+  return Number(count.c) > 0;
 }

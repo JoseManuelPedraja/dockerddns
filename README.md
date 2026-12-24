@@ -98,6 +98,7 @@ For full hardening guide, see **[Security](https://github.com/JoseManuelPedraja/
 |---|---|---|
 | `DDNS_PORT` | `3000` | HTTP port |
 | `DDNS_DATA_DIR` | `/app/data` | Persistent data directory |
+| `DDNS_UPDATE_CHECK` | `true` | Look for new versions on GitHub every 6 hours. Set to `false` to turn it off |
 | `DDNS_SESSION_SECRET` | auto-generated | Session signing key (kept in the data volume when not set) |
 | `DDNS_DB_TYPE` | `sqlite` | `sqlite`, `mysql`, or `postgres` |
 | `DDNS_DB_HOST` | `localhost` | Database host |

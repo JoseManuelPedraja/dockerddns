@@ -1,7 +1,7 @@
 (function() {
 'use strict';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
@@ -457,9 +457,11 @@ function renderPage() {
 // === Dashboard ===
 function renderDashboard(el) {
   const s = state.status || {};
-  const hasUpdate = s.update?.version && s.update.version !== s.version;
   el.innerHTML = `
-    ${hasUpdate ? `<div class="alert alert-update" style="background:var(--warning-light);color:var(--warning);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;display:flex;align-items:center;gap:8px;font-weight:600">${icon('arrowUp')} ${t('dashboard.update_available') || 'Update available'}: <a href="${s.update.url}" target="_blank" rel="noopener" style="color:inherit">v${s.update.version}</a> <span style="font-weight:400;opacity:0.8">(${t('dashboard.current') || 'current'}: v${s.version})</span></div>` : ''}
+    ${s.update ? `<div class="alert alert-update" style="background:var(--warning-light);color:var(--warning);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600">${icon('arrowUp')} ${t('dashboard.update_available')}: <a href="${esc(s.update.url)}" target="_blank" rel="noopener" style="color:inherit">v${esc(s.update.version)}</a> <span style="font-weight:400;opacity:0.8">(${t('dashboard.current')}: v${esc(s.version)})</span></div>
+      <div style="margin-top:6px;font-size:13px">${t('dashboard.update_how')} <code style="overflow-wrap:anywhere;user-select:all">${esc(s.update.command)}</code></div>
+    </div>` : ''}
     <div class="ip-hero">
       <div class="ip-card ip-card-v4">
         <div class="ip-card-header"><span class="ip-card-badge">IPv4</span></div>

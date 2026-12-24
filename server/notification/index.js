@@ -124,25 +124,37 @@ function formatNotification(eventType, data) {
         title: 'Service Restored',
         message: `Domain: ${data.domain}\nProvider: ${data.provider}\nIP: ${data.ip}`
       };
+    case 'update':
+      return {
+        title: `DDNS Panel ${data.version} available`,
+        message: `You have ${data.current}. To update, in the folder of the panel:\n${data.command}\n\nWhat's new: ${data.url}`
+      };
     default:
       return { title: eventType, message: JSON.stringify(data) };
   }
 }
 
 export async function sendNotifications(eventType, data) {
-  const flagField = eventType === 'ip_change' ? 'on_ip_change' : eventType === 'error' ? 'on_error' : 'on_restore';
-  const channels = await db('notifications').where({ enabled: true, [flagField]: true });
+  // A new version is told to every active channel
+  const flags = { ip_change: 'on_ip_change', error: 'on_error', restore: 'on_restore' };
+  const channels = await db('notifications').where({ enabled: true, ...(flags[eventType] && { [flags[eventType]]: true }) });
+  let sent = 0;
   const { title, message } = formatNotification(eventType, data);
 
   for (const ch of channels) {
     try {
       const config = JSON.parse(decrypt(ch.config_enc));
       const sender = SENDERS[ch.type];
-      if (sender) await sender(config, title, message, data);
+      if (sender) {
+        await sender(config, title, message, data);
+        sent++;
+      }
     } catch (err) {
       console.error(`[Notification] Failed to send via ${ch.type}/${ch.name}: ${err.message}`);
     }
   }
+
+  return sent;
 }
 
 export function listNotificationTypes() {

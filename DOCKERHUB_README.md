@@ -74,6 +74,7 @@ Open `http://your-ip:3000` and complete the setup wizard.
 | `DDNS_PORT` | `3000` | Web panel port |
 | `DDNS_SESSION_SECRET` | auto-generated | Session signing secret (kept in the data volume when not set) |
 | `DDNS_DATA_DIR` | `/app/data` | Data directory path |
+| `DDNS_UPDATE_CHECK` | `true` | Look for new versions every 6 hours. `false` turns it off |
 | `DDNS_DB_TYPE` | `sqlite` | Database: `sqlite`, `mysql`, `postgres` |
 
 ---
